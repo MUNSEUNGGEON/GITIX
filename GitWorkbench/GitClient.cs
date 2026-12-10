@@ -81,6 +81,67 @@ internal sealed class GitClient(Action<string> log)
 
     private async Task<GitResult> RunCore(string? directory, CancellationToken token, bool keepCommitMessage, string[] args)
     {
+        using var process = StartGit(directory, keepCommitMessage, args);
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        try { await process.WaitForExitAsync(token); }
+        catch (OperationCanceledException)
+        {
+            await Stop(process);
+            log("취소됨");
+            throw;
+        }
+        string output = await stdout, error = await stderr;
+        log($"종료 코드 {process.ExitCode}");
+        return new(process.ExitCode, output, error);
+    }
+
+    public async Task<byte[]?> ReadBlob(string directory, string objectName, int byteLimit, CancellationToken token)
+    {
+        using var process = StartGit(directory, keepCommitMessage: false, ["cat-file", "blob", objectName]);
+        var stderr = process.StandardError.ReadToEndAsync();
+        try
+        {
+            var bytes = await ReadLimited(process.StandardOutput.BaseStream, byteLimit, token);
+            await process.WaitForExitAsync(token);
+            await stderr;
+            log($"종료 코드 {process.ExitCode}");
+            return process.ExitCode == 0 ? bytes : null;
+        }
+        catch (OperationCanceledException)
+        {
+            await Stop(process);
+            throw;
+        }
+        catch (PreviewLimitException)
+        {
+            await Stop(process);
+            throw;
+        }
+    }
+
+    internal static async Task<byte[]> ReadLimited(Stream stream, int byteLimit, CancellationToken token)
+    {
+        using var result = new MemoryStream();
+        var buffer = new byte[65536];
+        int count;
+        while ((count = await stream.ReadAsync(buffer.AsMemory(), token)) > 0)
+        {
+            if (result.Length + count > byteLimit) throw new PreviewLimitException();
+            result.Write(buffer, 0, count);
+        }
+        return result.ToArray();
+    }
+
+    private static async Task Stop(Process process)
+    {
+        try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+        catch (InvalidOperationException) { }
+        await process.WaitForExitAsync();
+    }
+
+    private Process StartGit(string? directory, bool keepCommitMessage, string[] args)
+    {
         if (!Path.IsPathFullyQualified(Executable) || !File.Exists(Executable))
             throw new InvalidOperationException("설정에서 설치된 git.exe의 경로를 선택하세요.");
         var info = new ProcessStartInfo(Executable)
@@ -102,21 +163,7 @@ internal sealed class GitClient(Action<string> log)
         if (keepCommitMessage) info.Environment["GIT_EDITOR"] = ":";
         // Avoid logging commit messages, config values, remote URLs, and tool output.
         log("$ git " + args[0]);
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Git을 시작하지 못했습니다.");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        try { await process.WaitForExitAsync(token); }
-        catch (OperationCanceledException)
-        {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) { }
-            await process.WaitForExitAsync();
-            log("취소됨");
-            throw;
-        }
-        string output = await stdout, error = await stderr;
-        log($"종료 코드 {process.ExitCode}");
-        return new(process.ExitCode, output, error);
+        return Process.Start(info) ?? throw new InvalidOperationException("Git을 시작하지 못했습니다.");
     }
 
     public static string SafeError(string error) =>
@@ -162,3 +209,5 @@ internal sealed class GitClient(Action<string> log)
         if (result.Code != 0) throw new InvalidOperationException(SafeError(result.Error));
     }
 }
+
+internal sealed class PreviewLimitException : IOException { }

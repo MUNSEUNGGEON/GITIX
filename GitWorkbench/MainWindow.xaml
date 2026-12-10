@@ -6,10 +6,30 @@
         Width="1280" Height="820" MinWidth="1024" MinHeight="640" Background="{DynamicResource Gitix.WindowBrush}"
         FontFamily="{StaticResource Gitix.UiFont}" FontSize="13" Foreground="{DynamicResource Gitix.TextBrush}" UseLayoutRounding="True">
   <shell:WindowChrome.WindowChrome>
-    <shell:WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0"
+    <shell:WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0"
                         CornerRadius="0" UseAeroCaptionButtons="False"/>
   </shell:WindowChrome.WindowChrome>
   <Window.Resources>
+    <DrawingBrush x:Key="TransparencyGrid" Viewport="0,0,16,16" ViewportUnits="Absolute" TileMode="Tile">
+      <DrawingBrush.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#8995A5" Geometry="M0,0 H16 V16 H0 Z"/>
+          <GeometryDrawing Brush="#778393" Geometry="M0,0 H8 V8 H0 Z M8,8 H16 V16 H8 Z"/>
+        </DrawingGroup>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
+    <DataTemplate x:Key="ImagePreviewSide">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border Background="{DynamicResource Gitix.WindowBrush}" CornerRadius="7" Padding="8">
+          <Border Background="{StaticResource TransparencyGrid}" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
+          </Border>
+        </Border>
+        <TextBlock Grid.Row="1" Text="{Binding Description}" TextWrapping="Wrap" Margin="0,8,0,0" HorizontalAlignment="Center"
+                   Foreground="{DynamicResource Gitix.TextSecondaryBrush}" FontSize="11"/>
+      </Grid>
+    </DataTemplate>
     <Style x:Key="KeyboardFocus" TargetType="Control">
       <Setter Property="Template">
         <Setter.Value><ControlTemplate><Border BorderBrush="{DynamicResource Gitix.FocusBrush}"
@@ -154,10 +174,10 @@
     </Style>
   </Window.Resources>
   <DockPanel Background="{DynamicResource Gitix.WindowBrush}">
-    <Border DockPanel.Dock="Top" Height="38" Background="{DynamicResource Gitix.SurfaceBrush}"
-            BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="0,0,0,1">
+    <Border DockPanel.Dock="Top" Height="38" Margin="7,6,7,0" CornerRadius="9" Background="{DynamicResource Gitix.SurfaceBrush}"
+            BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="1">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,4,0">
           <Button Style="{StaticResource CaptionButton}" Click="Caption_Minimize" ToolTip="최소화" AutomationProperties.Name="최소화">
             <Path Width="12" Height="12" Data="M1,6 H11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
           </Button>
@@ -200,7 +220,8 @@
         </DockPanel>
       </DockPanel>
     </Border>
-    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Gitix.SurfaceBrush}" Height="28" Padding="12,0">
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Gitix.SurfaceBrush}" Height="30" Padding="12,0"
+            Margin="7,0,7,6" CornerRadius="9" BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="1">
       <DockPanel VerticalAlignment="Center"><TextBlock x:Name="StatusBranch" DockPanel.Dock="Left" Margin="0,0,14,0" FontSize="11" Foreground="{DynamicResource Gitix.AccentBrush}"/>
       <TextBlock x:Name="StatusLine" FontSize="11" Foreground="{DynamicResource Gitix.TextBrush}" Text="Git 확인 중" TextTrimming="CharacterEllipsis"/></DockPanel>
     </Border>
@@ -326,17 +347,46 @@
                   <ComboBoxItem>작업 폴더</ComboBoxItem><ComboBoxItem>스테이징</ComboBoxItem>
                 </ComboBox>
               </StackPanel>
-              <RichTextBox x:Name="DiffText" IsReadOnly="True" FontFamily="{StaticResource Gitix.CodeFont}"
+              <Grid>
+                <RichTextBox x:Name="DiffText" IsReadOnly="True" FontFamily="{StaticResource Gitix.CodeFont}"
                            Background="{DynamicResource Gitix.SurfaceBrush}" Foreground="{DynamicResource Gitix.TextBrush}"
                            VerticalScrollBarVisibility="Auto" BorderBrush="{DynamicResource Gitix.BorderBrush}"/>
+                <Grid x:Name="ImagePreviewPanel" Visibility="Collapsed">
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                  <TextBlock x:Name="PreviewPath" Foreground="{DynamicResource Gitix.TextBrush}" FontWeight="SemiBold"
+                             TextTrimming="CharacterEllipsis" Margin="0,0,0,8" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                  <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}" Padding="9">
+                      <DockPanel>
+                        <TextBlock x:Name="PreviewLeftLabel" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,8"
+                                   Foreground="{DynamicResource Gitix.TextBrush}"/>
+                        <ContentControl x:Name="PreviewLeft" ContentTemplate="{StaticResource ImagePreviewSide}"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                      </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="9">
+                      <DockPanel>
+                        <TextBlock x:Name="PreviewRightLabel" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,8"
+                                   Foreground="{DynamicResource Gitix.TextBrush}"/>
+                        <ContentControl x:Name="PreviewRight" ContentTemplate="{StaticResource ImagePreviewSide}"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                      </DockPanel>
+                    </Border>
+                  </Grid>
+                </Grid>
+              </Grid>
             </DockPanel>
           </Grid>
           <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="12">
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Click="Commit_Click" Style="{StaticResource Primary}" Margin="10,0,0,0">로컬 커밋</Button>
-              <StackPanel><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" Text="커밋 메시지 (첫 줄은 제목)" FontWeight="Bold" Margin="0,0,0,5"/>
-                <TextBox x:Name="CommitMessage" AcceptsReturn="True" Height="65" VerticalScrollBarVisibility="Auto"/></StackPanel>
-            </DockPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock Foreground="{DynamicResource Gitix.TextBrush}" Text="커밋 메시지 (첫 줄은 제목)" FontWeight="Bold" Margin="0,0,0,5"/>
+              <TextBox Grid.Row="1" x:Name="CommitMessage" AcceptsReturn="True" Height="65" VerticalScrollBarVisibility="Auto"/>
+              <Button Grid.Row="1" Grid.Column="1" x:Name="LocalCommitButton" Click="Commit_Click" Style="{StaticResource Primary}"
+                      Height="36" MinWidth="102" VerticalAlignment="Bottom" Margin="10,0,0,0">로컬 커밋</Button>
+            </Grid>
           </Border>
         </Grid>
       </TabItem>

@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly string settingsFile;
     private readonly GitClient git;
     private readonly GitIntegration integration;
+    private readonly FilePreview filePreview;
     private readonly List<string> recent = [];
     private readonly Dictionary<string, WorkspaceState> workspaceStates = new(StringComparer.OrdinalIgnoreCase);
     private bool syncingWorkspaces;
@@ -49,6 +50,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         git = new GitClient(Log);
         integration = new GitIntegration(git);
+        filePreview = new FilePreview(git);
         ReadPreferences();
         SyncWorkspaces();
         ApplyTheme();
@@ -444,7 +446,7 @@ public partial class MainWindow : Window
 
     private async Task LoadDiff()
     {
-        if (job is not null || updating || repo is null) return;
+        if (job is not null || updating || repo is not { } directory) return;
         preview?.Cancel();
         if (Files.SelectedItem is not ChangedFile file) { PresentDiff("변경 파일을 선택하세요."); return; }
         using var request = new CancellationTokenSource();
@@ -457,20 +459,52 @@ public partial class MainWindow : Window
                 PresentDiff("스테이징된 변경이 없습니다.");
                 return;
             }
+            if (!file.Conflicted && FilePreview.IsImage(file.Path))
+            {
+                PresentDiff("이미지 미리보기를 불러오는 중…");
+                var comparison = await filePreview.Compare(directory, file, staged, request.Token);
+                if (!request.IsCancellationRequested) ShowImageComparison(file, comparison);
+                return;
+            }
             string[] arguments = file.Untracked
                 ? ["diff", "--no-index", "--no-color", "--no-ext-diff", "--no-textconv", "--", "NUL", file.Path]
                 : ["diff", "--no-color", "--no-ext-diff", "--no-textconv", .. staged ? new[] { "--cached" } : Array.Empty<string>(), "--", .. file.Paths];
-            var result = await git.Run(repo, request.Token, arguments);
+            var result = await git.Run(directory, request.Token, arguments);
             if (!request.IsCancellationRequested)
                 PresentDiff(result.Code == 0 || (file.Untracked && result.Code == 1)
-                    ? result.Output : GitClient.SafeError(result.Error));
+                    ? DescribeDiff(file.Path, result.Output) : GitClient.SafeError(result.Error));
         }
         catch (OperationCanceledException) { }
         catch (Exception error) { if (!request.IsCancellationRequested) PresentDiff(error.Message); }
         finally { if (ReferenceEquals(preview, request)) preview = null; }
     }
 
-    private void PresentDiff(string text) => PresentDiff(DiffText, text);
+    private static string DescribeDiff(string path, string diff)
+    {
+        if (diff.Split('\n').Any(line => line.StartsWith("Binary files ", StringComparison.Ordinal) ||
+            line.StartsWith("GIT binary patch", StringComparison.Ordinal)))
+            return $"{path}\n\n바이너리 파일입니다. 이 형식은 화면에서 미리 볼 수 없습니다.";
+        return diff.Length == 0 ? "선택한 범위에 변경 내용이 없습니다." : diff;
+    }
+
+    private void ShowImageComparison(ChangedFile file, ImageComparison comparison)
+    {
+        PreviewPath.Text = file.PreviousPath is { } old ? $"{old} → {file.Path}" : file.Path;
+        PreviewLeftLabel.Text = comparison.LeftLabel;
+        PreviewLeft.Content = comparison.Left;
+        PreviewRightLabel.Text = comparison.RightLabel;
+        PreviewRight.Content = comparison.Right;
+        DiffText.Visibility = Visibility.Collapsed;
+        ImagePreviewPanel.Visibility = Visibility.Visible;
+    }
+
+    private void PresentDiff(string text)
+    {
+        ImagePreviewPanel.Visibility = Visibility.Collapsed;
+        PreviewLeft.Content = PreviewRight.Content = null;
+        DiffText.Visibility = Visibility.Visible;
+        PresentDiff(DiffText, text);
+    }
 
     private static void PresentDiff(RichTextBox destination, string text)
     {

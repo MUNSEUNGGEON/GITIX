@@ -3,6 +3,8 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using GitWorkbench;
 
@@ -70,28 +72,93 @@ static class Program
             "Active repository changed or picker stayed locked after Git operation");
         Control<TabControl>("Views").SelectedIndex = 6;
         Require(Control<ListBox>("IntegrationConflicts").Items.Count == 0, "Unexpected conflicts on a clean workspace");
+        TestImagePreview(window, second, Invoke);
         window.UpdateLayout();
         window.Close();
         app.Shutdown();
-        Console.WriteLine("WPF workspace switching, isolated commit drafts and history details passed");
+        Console.WriteLine("WPF workspace switching, history, image versions and commit layout passed");
+    }
+
+    static void TestImagePreview(MainWindow window, string directory, Func<string, object[], Task> invoke)
+    {
+        const string image = "한글 [그림].png";
+        const string fresh = "새 그림.png";
+        const string invalid = "손상.png";
+        WritePng(Path.Combine(directory, image), 2);
+        Git(directory, "add", "--", image);
+        Git(directory, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "Initial image");
+        WritePng(Path.Combine(directory, image), 3);
+        Git(directory, "add", "--", image);
+        WritePng(Path.Combine(directory, image), 4);
+        WritePng(Path.Combine(directory, fresh), 5);
+        File.WriteAllText(Path.Combine(directory, invalid), "invalid PNG payload");
+        File.AppendAllText(Path.Combine(directory, "test.txt"), "\ntext diff retained\n");
+        Wait(invoke("Refresh", [CancellationToken.None]));
+        T Find<T>(string name) where T : class => (T)window.FindName(name);
+        var files = Find<ListBox>("Files");
+        var mode = Find<ComboBox>("DiffMode");
+        Find<TabControl>("Views").SelectedIndex = 1;
+        void Select(string file, int modeIndex)
+        {
+            files.SelectedItem = files.Items.Cast<object>().Single(item => Equals(item.GetType().GetProperty("Path")!.GetValue(item), file));
+            mode.SelectedIndex = modeIndex;
+            Wait(invoke("LoadDiff", []));
+        }
+        BitmapSource? Side(string name)
+        {
+            object content = Find<ContentControl>(name).Content;
+            return (BitmapSource?)content.GetType().GetProperty("Image")!.GetValue(content);
+        }
+        Select(image, 0);
+        Require(Side("PreviewLeft")?.PixelWidth == 3 && Side("PreviewRight")?.PixelWidth == 4, "Index to working image comparison");
+        Select(image, 1);
+        Require(Side("PreviewLeft")?.PixelWidth == 2 && Side("PreviewRight")?.PixelWidth == 3, "HEAD to index image comparison");
+        Select(fresh, 0);
+        Require(Side("PreviewLeft") is null && Side("PreviewRight")?.PixelWidth == 5, "Untracked image preview");
+        Select(invalid, 0);
+        Require(Side("PreviewRight") is null && Find<Grid>("ImagePreviewPanel").Visibility == Visibility.Visible, "Invalid image fallback");
+        Select("test.txt", 0);
+        var diff = Find<RichTextBox>("DiffText");
+        Require(diff.Visibility == Visibility.Visible &&
+            new System.Windows.Documents.TextRange(diff.Document.ContentStart, diff.Document.ContentEnd).Text.Contains("text diff retained"),
+            "Text diff after selecting an image");
+        window.UpdateLayout();
+        var button = Find<Button>("LocalCommitButton");
+        var message = Find<TextBox>("CommitMessage");
+        Require(button.ActualHeight < message.ActualHeight &&
+            Math.Abs(button.TranslatePoint(new Point(0, button.ActualHeight), window).Y -
+                     message.TranslatePoint(new Point(0, message.ActualHeight), window).Y) <= 1,
+            "Commit button aligns with the bottom of the message box");
+    }
+
+    static void WritePng(string path, int width)
+    {
+        var pixels = Enumerable.Repeat((byte)(width * 35), width * 4).ToArray();
+        var image = BitmapSource.Create(width, 1, 96, 96, PixelFormats.Bgr32, null, pixels, width * 4);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(image));
+        using var output = File.Create(path);
+        png.Save(output);
     }
 
     static string MakeRepo(string parent, string name)
     {
         string path = Directory.CreateDirectory(Path.Combine(parent, name)).FullName;
-        void Git(params string[] args)
-        {
-            var start = new ProcessStartInfo("git") { WorkingDirectory = path, UseShellExecute = false, CreateNoWindow = true };
-            foreach (string arg in args) start.ArgumentList.Add(arg);
-            using var process = Process.Start(start)!;
-            process.WaitForExit();
-            if (process.ExitCode != 0) throw new Exception($"Fixture failed: git {args[0]}");
-        }
-        Git("init", "-q", "-b", "main");
+        Git(path, "init", "-q", "-b", "main");
+        Git(path, "config", "core.autocrlf", "false");
         File.WriteAllText(Path.Combine(path, "test.txt"), name);
-        Git("add", "test.txt");
-        Git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", name);
+        Git(path, "add", "test.txt");
+        Git(path, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", name);
         return path;
+    }
+
+    static void Git(string path, params string[] args)
+    {
+        var start = new ProcessStartInfo("git") { WorkingDirectory = path, UseShellExecute = false, CreateNoWindow = true };
+        foreach (string arg in args) start.ArgumentList.Add(arg);
+        using var process = Process.Start(start)!;
+        process.WaitForExit();
+        if (process.ExitCode != 0) throw new Exception($"Fixture failed: git {args[0]}");
     }
 
     static void Wait(Task task)
