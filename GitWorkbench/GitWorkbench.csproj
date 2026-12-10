@@ -10,6 +10,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3595.46" />
     <Resource Include="Assets/**/*" Exclude="Assets/Fonts/*-OFL.txt" />
     <None Update="Assets/Fonts/*-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

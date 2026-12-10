@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     private bool updating;
     private bool lightTheme;
     private bool sidebarCollapsed;
+    private bool showHtmlPreview;
     private IntegrationKind integrationKind;
     private HistoryRow[] historyRows = [];
 
@@ -452,7 +453,14 @@ public partial class MainWindow : Window
     {
         if (job is not null || updating || repo is not { } directory) return;
         preview?.Cancel();
-        if (Files.SelectedItem is not ChangedFile file) { PresentDiff("변경 파일을 선택하세요."); return; }
+        if (Files.SelectedItem is not ChangedFile file)
+        {
+            SetHtmlPreviewButton(false);
+            PresentDiff("변경 파일을 선택하세요.");
+            return;
+        }
+        bool canPreviewHtml = !file.Conflicted && !file.Submodule && FilePreview.IsHtml(file.Path);
+        SetHtmlPreviewButton(canPreviewHtml);
         using var request = new CancellationTokenSource();
         preview = request;
         try
@@ -470,6 +478,14 @@ public partial class MainWindow : Window
                 if (!request.IsCancellationRequested) ShowImageComparison(file, comparison);
                 return;
             }
+            if (canPreviewHtml && showHtmlPreview)
+            {
+                PresentDiff("HTML 화면을 렌더링하는 중…");
+                string browserDataPath = Path.Combine(Path.GetDirectoryName(settingsFile)!, "HtmlPreviewBrowser");
+                var comparison = await filePreview.CompareHtml(directory, file, staged, browserDataPath, request.Token);
+                if (!request.IsCancellationRequested) ShowImageComparison(file, comparison);
+                return;
+            }
             string[] arguments = file.Untracked
                 ? ["diff", "--no-index", "--no-color", "--no-ext-diff", "--no-textconv", "--", "NUL", file.Path]
                 : ["diff", "--no-color", "--no-ext-diff", "--no-textconv", .. staged ? new[] { "--cached" } : Array.Empty<string>(), "--", .. file.Paths];
@@ -481,6 +497,18 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { }
         catch (Exception error) { if (!request.IsCancellationRequested) PresentDiff(error.Message); }
         finally { if (ReferenceEquals(preview, request)) preview = null; }
+    }
+
+    private void SetHtmlPreviewButton(bool visible)
+    {
+        HtmlPreviewButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        HtmlPreviewButton.Content = showHtmlPreview ? "코드 Diff" : "화면 미리보기";
+    }
+
+    private async void HtmlPreview_Click(object sender, RoutedEventArgs e)
+    {
+        showHtmlPreview = !showHtmlPreview;
+        await LoadDiff();
     }
 
     private static string DescribeDiff(string path, string diff)
@@ -537,9 +565,10 @@ public partial class MainWindow : Window
 
     private string? AskText(string title, string label)
     {
-        var box = new TextBox { Margin = new Thickness(0, 9, 0, 13) };
-        var button = new Button { Content = "계속", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right };
-        var panel = new StackPanel { Margin = new Thickness(18) };
+        var box = new TextBox { Margin = new Thickness(0, 8, 0, 16), Padding = new Thickness(8) };
+        var button = new Button { Content = "계속", IsDefault = true, MinHeight = 32, MinWidth = 72,
+            HorizontalAlignment = HorizontalAlignment.Right };
+        var panel = new StackPanel { Margin = new Thickness(20) };
         panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(box);
         panel.Children.Add(button);

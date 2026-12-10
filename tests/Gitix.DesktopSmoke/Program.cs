@@ -77,11 +77,77 @@ static class Program
         Control<TabControl>("Views").SelectedIndex = 6;
         Require(Control<ListBox>("IntegrationConflicts").Items.Count == 0, "Unexpected conflicts on a clean workspace");
         TestImagePreview(window, second, Invoke);
+        TestHtmlPreview(window, second, Invoke);
         TestScrollBars(window);
+        window.Height = window.MinHeight;
+        window.UpdateLayout();
+        var sidebar = Control<ScrollViewer>("SidebarScroll");
+        sidebar.ScrollToEnd();
+        window.UpdateLayout();
+        Require(sidebar.ScrollableHeight > 0 && sidebar.VerticalOffset > 0,
+            "Sidebar actions remain reachable at minimum window height");
         window.UpdateLayout();
         window.Close();
         app.Shutdown();
-        Console.WriteLine("WPF workspace switching, history, image versions, commit layout and scrollbars passed");
+        Console.WriteLine("WPF workspace switching, history, image and HTML versions, commit layout and scrollbars passed");
+    }
+
+    static void TestHtmlPreview(MainWindow window, string directory, Func<string, object[], Task> invoke)
+    {
+        const string name = "미리 보기 [HTML].html";
+        string path = Path.Combine(directory, name);
+        void WriteHtml(string color) => File.WriteAllText(path,
+            $"<!doctype html><html style=\"background:{color}\"><title>예시</title><body>" +
+            "<script>document.documentElement.style.background='black';</script></body></html>");
+        WriteHtml("#ff0000");
+        Git(directory, "add", "--", name);
+        Git(directory, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "Add HTML fixture");
+        WriteHtml("#00ff00");
+        Git(directory, "add", "--", name);
+        WriteHtml("#0000ff");
+        Wait(invoke("Refresh", [CancellationToken.None]));
+
+        T Find<T>(string id) where T : class => (T)window.FindName(id);
+        Find<TabControl>("Views").SelectedIndex = 1;
+        Find<ComboBox>("DiffMode").SelectedIndex = 0;
+        var files = Find<ListBox>("Files");
+        files.SelectedItem = files.Items.Cast<object>()
+            .Single(item => Equals(item.GetType().GetProperty("Path")!.GetValue(item), name));
+        Wait(invoke("LoadDiff", []));
+        var viewToggle = Find<Button>("HtmlPreviewButton");
+        var panel = Find<Grid>("ImagePreviewPanel");
+        Require(viewToggle.IsVisible && panel.Visibility == Visibility.Collapsed, "HTML opens in code diff");
+
+        viewToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        WaitUntil(() => panel.Visibility == Visibility.Visible);
+        Require(Pixel("PreviewLeft") == Colors.Lime && Pixel("PreviewRight") == Colors.Blue,
+            "Static screenshot shows index and worktree styles with scripts disabled");
+
+        Find<ComboBox>("DiffMode").SelectedIndex = 1;
+        Wait(invoke("LoadDiff", []));
+        Require(Pixel("PreviewLeft") == Colors.Red && Pixel("PreviewRight") == Colors.Lime,
+            "Static screenshot shows HEAD and index");
+        viewToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        WaitUntil(() => panel.Visibility == Visibility.Collapsed);
+        Require(Find<RichTextBox>("DiffText").IsVisible, "HTML returns to code diff");
+
+        Color Pixel(string id)
+        {
+            object value = Find<ContentControl>(id).Content;
+            var bitmap = (BitmapSource?)value.GetType().GetProperty("Image")!.GetValue(value);
+            if (bitmap is null) throw new InvalidOperationException(value.ToString());
+            var converted = new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
+            byte[] bgra = new byte[4];
+            converted.CopyPixels(new Int32Rect(converted.PixelWidth / 2, converted.PixelHeight / 2, 1, 1), bgra, 4, 0);
+            return Color.FromRgb(bgra[2], bgra[1], bgra[0]);
+        }
+    }
+
+    static void WaitUntil(Func<bool> condition)
+    {
+        var timer = Stopwatch.StartNew();
+        while (!condition() && timer.Elapsed < TimeSpan.FromSeconds(30)) Wait(Task.Delay(50));
+        Require(condition(), "Timed out waiting for the preview");
     }
 
     static void TestScrollBars(Window owner)
