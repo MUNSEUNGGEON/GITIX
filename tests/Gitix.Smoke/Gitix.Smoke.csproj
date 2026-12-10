@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../GitWorkbench/GitClient.cs" Link="GitClient.cs"/>
+    <Compile Include="../../GitWorkbench/CommitHistory.cs" Link="CommitHistory.cs"/>
+    <Compile Include="../../GitWorkbench/HistoryGraph.cs" Link="HistoryGraph.cs"/>
+  </ItemGroup>
+</Project>

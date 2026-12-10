@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     private bool updating;
     private bool lightTheme;
     private bool sidebarCollapsed;
+    private HistoryRow[] historyRows = [];
 
     public MainWindow()
     {
@@ -245,16 +246,7 @@ public partial class MainWindow : Window
         var branches = await Git(repo, token, "for-each-ref", "--format=%(refname:short)", "refs/heads");
         Branches.ItemsSource = branches.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd('\r')).ToArray();
         Branches.SelectedItem = status?.Branch;
-        var history = status?.Initial == false
-            ? await Git(repo, token, "log", "-z", "-n", "50", "--format=%H%x00%P%x00%an%x00%ad%x00%s", "--date=short") : "";
-        var previous = (History.SelectedItem as HistoryEntry)?.Hash;
-        var commits = HistoryEntry.Parse(history);
-        updating = true;
-        History.ItemsSource = commits;
-        History.SelectedItem = commits.FirstOrDefault(commit => commit.Hash == previous) ?? commits.FirstOrDefault();
-        ClearCommitDetails();
-        ShowHistoryDetailsPending = true;
-        updating = false;
+        await LoadHistory(token);
         AuthorName.Text = await Optional(token, "config", "--get", "user.name");
         AuthorEmail.Text = await Optional(token, "config", "--get", "user.email");
         RemoteUrl.Text = string.IsNullOrWhiteSpace(RemoteName.Text) ? ""
@@ -266,6 +258,49 @@ public partial class MainWindow : Window
             .Select(parts => new StashEntry(parts[0], parts[1])).ToArray();
         Stashes.ItemsSource = entries;
         Stashes.SelectedItem = entries.FirstOrDefault(entry => entry.Hash == selectedStash) ?? entries.FirstOrDefault();
+    }
+
+    private async Task LoadHistory(CancellationToken token)
+    {
+        bool all = HistoryScope.SelectedIndex == 1;
+        string[] refs = all ? (status?.Initial == false ? ["--branches", "--remotes", "--tags", "HEAD"] : ["--branches", "--remotes", "--tags"]) : ["HEAD"];
+        string history = all || status?.Initial == false
+            ? await Git(repo, token, ["log", "--topo-order", "-z", "-n", "300", "--format=%H%x00%P%x00%an%x00%ad%x00%s", "--date=short", .. refs])
+            : "";
+        var commits = HistoryEntry.Parse(history);
+        string refOutput = await Git(repo, token, "for-each-ref", "--format=%(objectname)%09%(*objectname)%09%(refname)",
+            "refs/heads", "refs/remotes", "refs/tags");
+        string head = status?.Branch == "(detached)" ? await Git(repo, token, "rev-parse", "HEAD") : "";
+        historyRows = HistoryGraph.Build(commits, HistoryGraph.RefLabels(refOutput, status?.Branch ?? "", head));
+        ApplyHistoryFilter();
+    }
+
+    private void ApplyHistoryFilter()
+    {
+        string query = HistorySearch.Text.Trim();
+        var previous = (History.SelectedItem as HistoryRow)?.Commit.Hash;
+        var matches = query.Length == 0 ? historyRows : historyRows.Where(row => HistoryGraph.Matches(row, query)).ToArray();
+        updating = true;
+        History.Tag = query.Length == 0;
+        History.ItemsSource = matches;
+        History.SelectedItem = matches.FirstOrDefault(row => row.Commit.Hash == previous) ?? matches.FirstOrDefault();
+        ClearCommitDetails();
+        ShowHistoryDetailsPending = true;
+        updating = false;
+        HistorySearchStatus.Text = $"최근 최대 300개 · {matches.Length}개" + (query.Length > 0 ? " · 검색 중 연결선 숨김" : "");
+    }
+
+    private async void HistoryScope_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (repo is not null && !updating) await RunJob("이력 범위 변경", LoadHistory, true);
+    }
+
+    private async void HistorySearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (updating || History is null) return;
+        historyPreview?.Cancel();
+        ApplyHistoryFilter();
+        await LoadCommitDetails();
     }
 
     private async Task<string> Optional(CancellationToken token, params string[] args)
@@ -430,6 +465,7 @@ public partial class MainWindow : Window
         if (DiscardButton is null || StashQuick is null || StashNew is null || StashApply is null ||
             Stashes is null || UndoCommitButton is null) return;
         bool ready = job is null && repo is not null;
+        HistoryScope.IsEnabled = ready;
         UndoCommitButton.IsEnabled = ready && status is { Initial: false, Branch: not "(detached)" };
         DiscardButton.IsEnabled = ready && Files.SelectedItem is ChangedFile { CanDiscard: true };
         StashQuick.IsEnabled = StashNew.IsEnabled = ready && status is { Initial: false } &&
@@ -606,7 +642,7 @@ public partial class MainWindow : Window
         ShowHistoryDetailsPending = false;
         historyPreview?.Cancel();
         ClearCommitDetails();
-        if (History.SelectedItem is not HistoryEntry entry) return;
+        if (History.SelectedItem is not HistoryRow { Commit: var entry }) return;
         CommitTitle.Text = entry.Subject.Length == 0 ? "(제목 없음)" : entry.Subject;
         string comparison = entry.Parents.Contains(' ') ? "첫 번째 부모와 비교" : entry.FirstParent is null ? "첫 커밋" : "이전 커밋과 비교";
         CommitMeta.Text = $"{entry.ShortHash}  ·  {entry.Author}  ·  {entry.Date}  ·  {comparison}";
@@ -633,7 +669,7 @@ public partial class MainWindow : Window
     private async void CommitFile_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (updating || job is not null || repo is not { } directory ||
-            History.SelectedItem is not HistoryEntry entry || CommitFiles.SelectedItem is not CommitFile file) return;
+            History.SelectedItem is not HistoryRow { Commit: var entry } || CommitFiles.SelectedItem is not CommitFile file) return;
         await PreviewHistory(token => ShowCommitFile(directory, entry, file, token));
     }
 
