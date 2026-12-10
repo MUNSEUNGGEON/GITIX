@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         string? File, string? Commit);
     private readonly string settingsFile;
     private readonly GitClient git;
+    private readonly GitIntegration integration;
     private readonly List<string> recent = [];
     private readonly Dictionary<string, WorkspaceState> workspaceStates = new(StringComparer.OrdinalIgnoreCase);
     private bool syncingWorkspaces;
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     private bool updating;
     private bool lightTheme;
     private bool sidebarCollapsed;
+    private IntegrationKind integrationKind;
     private HistoryRow[] historyRows = [];
 
     public MainWindow() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -46,6 +48,7 @@ public partial class MainWindow : Window
         settingsFile = preferencesFile;
         InitializeComponent();
         git = new GitClient(Log);
+        integration = new GitIntegration(git);
         ReadPreferences();
         SyncWorkspaces();
         ApplyTheme();
@@ -286,8 +289,10 @@ public partial class MainWindow : Window
         recent.RemoveAll(path => path.Equals(repo, StringComparison.OrdinalIgnoreCase));
         repo = null;
         status = null;
+        integrationKind = IntegrationKind.None;
         updating = true;
-        Files.ItemsSource = History.ItemsSource = Stashes.ItemsSource = Branches.ItemsSource = null;
+        Files.ItemsSource = History.ItemsSource = Stashes.ItemsSource = Branches.ItemsSource =
+            IntegrationTarget.ItemsSource = IntegrationConflicts.ItemsSource = null;
         historyRows = [];
         ClearCommitDetails();
         CommitMessage.Clear();
@@ -308,6 +313,7 @@ public partial class MainWindow : Window
         HistoryBranch.Text = "저장소를 선택하면 현재 브랜치가 표시됩니다.";
         HistoryUpstream.Text = "원격 미연결";
         ChangesSummary.Text = "저장소를 열어 파일 변경을 확인하세요.";
+        IntegrationStatus.Text = "저장소를 먼저 여세요.";
         Views.SelectedIndex = 0;
         SyncWorkspaces();
         SavePreferences();
@@ -353,8 +359,25 @@ public partial class MainWindow : Window
     private async Task LoadRepositoryDetails(CancellationToken token)
     {
         var branches = await Git(repo, token, "for-each-ref", "--format=%(refname:short)", "refs/heads");
-        Branches.ItemsSource = branches.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd('\r')).ToArray();
+        var branchNames = branches.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd('\r')).ToArray();
+        Branches.ItemsSource = branchNames;
         Branches.SelectedItem = status?.Branch;
+        string? selectedTarget = IntegrationTarget.SelectedItem as string;
+        var targets = branchNames.Where(name => name != status?.Branch).ToArray();
+        IntegrationTarget.ItemsSource = targets;
+        IntegrationTarget.SelectedItem = targets.FirstOrDefault(name => name == selectedTarget) ?? targets.FirstOrDefault();
+        integrationKind = await integration.Inspect(repo!, token);
+        var conflicts = status?.Files.Where(file => file.Conflicted).ToArray() ?? [];
+        string? selectedConflict = (IntegrationConflicts.SelectedItem as ChangedFile)?.Path;
+        IntegrationConflicts.ItemsSource = conflicts;
+        IntegrationConflicts.SelectedItem = conflicts.FirstOrDefault(file => file.Path == selectedConflict) ?? conflicts.FirstOrDefault();
+        IntegrationStatus.Text = integrationKind switch
+        {
+            IntegrationKind.Merge => conflicts.Length == 0 ? "병합 진행 중 · 계속 또는 중단을 선택하세요." : $"병합 충돌 {conflicts.Length}개 · 편집 후 해결 표시를 누르세요.",
+            IntegrationKind.Rebase => conflicts.Length == 0 ? "리베이스 진행 중 · 계속 또는 중단을 선택하세요." : $"리베이스 충돌 {conflicts.Length}개 · 편집 후 해결 표시를 누르세요.",
+            IntegrationKind.Other => "다른 Git 작업이 진행 중입니다. Git Bash에서 해당 작업을 완료하거나 중단하세요.",
+            _ => $"현재 브랜치 {status?.Branch} · 병합 또는 리베이스할 로컬 브랜치를 선택하세요."
+        };
         await LoadHistory(token);
         AuthorName.Text = await Optional(token, "config", "--get", "user.name");
         AuthorEmail.Text = await Optional(token, "config", "--get", "user.email");
@@ -572,16 +595,23 @@ public partial class MainWindow : Window
     private void UpdateActionButtons()
     {
         if (DiscardButton is null || StashQuick is null || StashNew is null || StashApply is null ||
-            Stashes is null || UndoCommitButton is null) return;
+            Stashes is null || UndoCommitButton is null || IntegrationConflicts is null || AbortIntegrationButton is null) return;
         bool ready = job is null && repo is not null;
         HistoryScope.IsEnabled = ready;
         WorkspaceRepos.IsEnabled = job is null;
         ForgetRepo.IsEnabled = ready;
-        UndoCommitButton.IsEnabled = ready && status is { Initial: false, Branch: not "(detached)" };
+        bool idle = integrationKind == IntegrationKind.None;
+        UndoCommitButton.IsEnabled = ready && idle && status is { Initial: false, Branch: not "(detached)" };
         DiscardButton.IsEnabled = ready && Files.SelectedItem is ChangedFile { CanDiscard: true };
-        StashQuick.IsEnabled = StashNew.IsEnabled = ready && status is { Initial: false } &&
+        StashQuick.IsEnabled = StashNew.IsEnabled = ready && idle && status is { Initial: false } &&
             status.Files.Count > 0 && status.Files.All(file => !file.Conflicted);
-        StashApply.IsEnabled = ready && Stashes.SelectedItem is StashEntry;
+        StashApply.IsEnabled = ready && idle && Stashes.SelectedItem is StashEntry;
+        bool canResolve = ready && integrationKind is IntegrationKind.Merge or IntegrationKind.Rebase;
+        MergeButton.IsEnabled = RebaseButton.IsEnabled = ready && idle && status is { Initial: false, Branch: not "(detached)" } &&
+            IntegrationTarget.Items.Count > 0;
+        EditConflictButton.IsEnabled = ResolveConflictButton.IsEnabled = canResolve && IntegrationConflicts.SelectedItem is ChangedFile;
+        AbortIntegrationButton.IsEnabled = canResolve;
+        ContinueIntegrationButton.IsEnabled = canResolve && IntegrationConflicts.Items.Count == 0;
     }
 
     private void StashSelection_Changed(object sender, SelectionChangedEventArgs e) => UpdateActionButtons();
@@ -699,6 +729,8 @@ public partial class MainWindow : Window
         string message = CommitMessage.Text.Trim();
         await RunJob("커밋", async ct =>
         {
+            if (await integration.Inspect(repo!, ct) != IntegrationKind.None)
+                throw new InvalidOperationException("진행 중인 Git 작업은 Merge · Rebase 화면 또는 Git Bash에서 완료하세요.");
             var fresh = await GetStatus(repo!, ct);
             if (fresh.Files.Any(file => file.Conflicted)) throw new InvalidOperationException("충돌을 해결한 뒤 커밋하세요.");
             if (!fresh.Files.Any(file => file.Staged) || message.Length == 0)
@@ -726,7 +758,7 @@ public partial class MainWindow : Window
             await Refresh(ct);
         }, true);
     }
-    private bool ConfirmSwitch() => job is null && (status?.Files.Count is null or 0 ||
+    private bool ConfirmSwitch() => job is null && integrationKind == IntegrationKind.None && (status?.Files.Count is null or 0 ||
         MessageBox.Show(this, "커밋하지 않은 변경이 있습니다. 변경을 유지하면서 전환을 시도할까요?",
             "브랜치 전환", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK);
 
@@ -847,6 +879,72 @@ public partial class MainWindow : Window
         }, true);
         if (cancelled) StatusLine.Text = "커밋 취소를 하지 않았습니다.";
     }
+
+    private void IntegrationFile_Changed(object sender, SelectionChangedEventArgs e) => UpdateActionButtons();
+
+    private async void IntegrationStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (repo is not { } directory || job is not null || sender is not Button { Tag: string action } ||
+            IntegrationTarget.SelectedItem is not string target) return;
+        var kind = action == "Merge" ? IntegrationKind.Merge : IntegrationKind.Rebase;
+        string name = kind == IntegrationKind.Merge ? "병합" : "리베이스";
+        string effect = kind == IntegrationKind.Merge ? "선택한 브랜치의 변경을 현재 브랜치에 합칩니다."
+            : "현재 브랜치의 커밋을 대상 브랜치 위에 다시 적용합니다. 다시 적용되는 커밋의 해시가 바뀔 수 있습니다.";
+        if (MessageBox.Show(this, $"현재: {status?.Branch}\n대상: {target}\n\n{effect}\n작업 폴더에 변경이 있으면 시작을 차단합니다.",
+            name + " 시작", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        await RunJob(name + " 시작", async ct =>
+        {
+            var result = await integration.Start(directory, kind, target, ct);
+            await Refresh(ct);
+            if (result.Code != 0 && (integrationKind != kind || IntegrationConflicts.Items.Count == 0))
+                throw new InvalidOperationException(GitClient.SafeError(result.Error));
+        }, true);
+    }
+
+    private async void IntegrationContinue_Click(object sender, RoutedEventArgs e) => await FinishIntegration(abort: false);
+    private async void IntegrationAbort_Click(object sender, RoutedEventArgs e) => await FinishIntegration(abort: true);
+
+    private async Task FinishIntegration(bool abort)
+    {
+        if (repo is not { } directory || job is not null || integrationKind is not (IntegrationKind.Merge or IntegrationKind.Rebase)) return;
+        var kind = integrationKind;
+        if (abort && MessageBox.Show(this, "작업을 중단하고 시작 전 상태로 돌아갑니다. 충돌을 해결하면서 입력한 변경은 사라질 수 있습니다.",
+            "진행 중인 작업 중단", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        await RunJob(abort ? "작업 중단" : "계속 요청", async ct =>
+        {
+            var result = await integration.Finish(directory, kind, abort, ct);
+            await Refresh(ct);
+            if (result.Code != 0 && (abort || integrationKind != kind || IntegrationConflicts.Items.Count == 0))
+                throw new InvalidOperationException(GitClient.SafeError(result.Error));
+        }, true);
+    }
+
+    private async void ResolveConflict_Click(object sender, RoutedEventArgs e)
+    {
+        if (repo is not { } directory || job is not null || IntegrationConflicts.SelectedItem is not ChangedFile file) return;
+        if (MessageBox.Show(this, $"{file.Path}\n\n편집을 마친 현재 내용을 해결 결과로 등록합니다. 파일을 삭제했다면 삭제를 해결 결과로 등록합니다.",
+            "충돌 해결 표시", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        await RunJob("해결 표시", async ct =>
+        {
+            var result = await integration.Resolve(directory, file.Path, ct);
+            await Refresh(ct);
+            if (result.Code != 0) throw new InvalidOperationException(GitClient.SafeError(result.Error));
+        }, true);
+    }
+
+    private void EditConflict_Click(object sender, RoutedEventArgs e)
+    {
+        if (repo is not { } directory || job is not null || IntegrationConflicts.SelectedItem is not ChangedFile file) return;
+        string path = Path.GetFullPath(Path.Combine(directory, file.Path));
+        if (!path.StartsWith(Path.TrimEndingDirectorySeparator(directory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            return;
+        if (!File.Exists(path))
+        {
+            StatusLine.Text = "작업 폴더에 파일이 없습니다. 삭제를 선택하려면 해결 표시를 누르세요.";
+            return;
+        }
+        Launch(Path.Combine(Environment.SystemDirectory, "notepad.exe"), path);
+    }
     private async void Fetch_Click(object sender, RoutedEventArgs e) => await ChangeFiles("Fetch", ["fetch"]);
     private async void Pull_Click(object sender, RoutedEventArgs e) => await ChangeFiles("Pull (fast-forward)", ["pull", "--ff-only"]);
     private async void Push_Click(object sender, RoutedEventArgs e)
@@ -855,6 +953,8 @@ public partial class MainWindow : Window
         if (repo is null) { StatusLine.Text = "먼저 저장소를 열어 주세요."; return; }
         await RunJob("Push", async ct =>
         {
+            if (await integration.Inspect(repo, ct) != IntegrationKind.None)
+                throw new InvalidOperationException("진행 중인 Git 작업을 완료한 후 Push하세요.");
             var fresh = await GetStatus(repo, ct);
             if (fresh.Initial || fresh.Branch is "" or "(detached)")
                 throw new InvalidOperationException("커밋과 현재 브랜치가 있는 상태에서 Push하세요.");

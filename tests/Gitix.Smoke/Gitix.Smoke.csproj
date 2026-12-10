@@ -9,5 +9,6 @@
     <Compile Include="../../GitWorkbench/GitClient.cs" Link="GitClient.cs"/>
     <Compile Include="../../GitWorkbench/CommitHistory.cs" Link="CommitHistory.cs"/>
     <Compile Include="../../GitWorkbench/HistoryGraph.cs" Link="HistoryGraph.cs"/>
+    <Compile Include="../../GitWorkbench/GitIntegration.cs" Link="GitIntegration.cs"/>
   </ItemGroup>
 </Project>

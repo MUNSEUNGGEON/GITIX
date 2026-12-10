@@ -227,6 +227,7 @@
             <Button Style="{StaticResource Nav}" Tag="0" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="repository" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="저장소 홈"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="1" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="diff" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="변경 사항"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="2" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="history" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="브랜치 · 이력"/></StackPanel></Button>
+            <Button Style="{StaticResource Nav}" Tag="6" Click="Navigate_Click">Merge · Rebase</Button>
             <Button Style="{StaticResource Nav}" Tag="5" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="stash" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="Stash · 임시 보관"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="3" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="settings" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="원격 · 설정"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="4" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="terminal" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="명령 로그"/></StackPanel></Button>
@@ -366,6 +367,7 @@
             <Button Click="Branch_Click">생성 후 전환</Button>
             <Button x:Name="UndoCommitButton" Click="UndoCommit_Click" Style="{StaticResource QuietDanger}"
                     IsEnabled="False" ToolTip="마지막 로컬 커밋을 취소하고 파일 변경을 스테이징에 남깁니다.">마지막 로컬 커밋 취소…</Button>
+            <Button Tag="6" Click="Navigate_Click">Merge · Rebase</Button>
           </WrapPanel>
           <DockPanel Grid.Row="2" Margin="0,0,0,8">
             <ComboBox x:Name="HistoryScope" DockPanel.Dock="Left" SelectedIndex="0" Width="160" Margin="0,0,8,0"
@@ -522,6 +524,34 @@
             <Button DockPanel.Dock="Right" x:Name="StashApply" IsEnabled="False" Click="StashApply_Click" Margin="0">선택 항목 다시 적용</Button>
             <TextBlock Text="다시 적용해도 보관 항목은 목록에 남습니다." Foreground="{DynamicResource Gitix.TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
           </DockPanel>
+        </Grid>
+      </TabItem>
+      <TabItem Header="Merge · Rebase">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <StackPanel Margin="0,0,0,12">
+            <TextBlock Text="Merge · Rebase" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource Gitix.TextBrush}"/>
+            <TextBlock x:Name="IntegrationStatus" Text="저장소를 먼저 여세요." Margin="0,6,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
+          </StackPanel>
+          <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
+            <WrapPanel>
+              <TextBlock Text="대상 로컬 브랜치" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextBrush}"/>
+              <ComboBox x:Name="IntegrationTarget" Width="160" Margin="0,0,8,0" AutomationProperties.Name="대상 로컬 브랜치"/>
+              <Button x:Name="MergeButton" Click="IntegrationStart_Click" Tag="Merge" IsEnabled="False">병합 시작…</Button>
+              <Button x:Name="RebaseButton" Click="IntegrationStart_Click" Tag="Rebase" IsEnabled="False">리베이스 시작…</Button>
+            </WrapPanel>
+          </Border>
+          <DockPanel Grid.Row="2">
+            <TextBlock DockPanel.Dock="Top" Text="충돌 파일" Margin="0,0,0,8" FontWeight="SemiBold" Foreground="{DynamicResource Gitix.TextBrush}"/>
+            <ListBox x:Name="IntegrationConflicts" DisplayMemberPath="Path" SelectionChanged="IntegrationFile_Changed"/>
+          </DockPanel>
+          <WrapPanel Grid.Row="3" Margin="0,12,0,0">
+            <Button x:Name="EditConflictButton" Click="EditConflict_Click" IsEnabled="False">편집기에서 열기</Button>
+            <Button x:Name="ResolveConflictButton" Click="ResolveConflict_Click" IsEnabled="False">해결 표시</Button>
+            <Button x:Name="ContinueIntegrationButton" Click="IntegrationContinue_Click" Style="{StaticResource Primary}" IsEnabled="False">계속</Button>
+            <Button x:Name="AbortIntegrationButton" Click="IntegrationAbort_Click" Style="{StaticResource QuietDanger}" IsEnabled="False">중단…</Button>
+          </WrapPanel>
         </Grid>
       </TabItem>
     </TabControl>

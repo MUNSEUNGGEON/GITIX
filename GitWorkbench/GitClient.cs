@@ -73,7 +73,13 @@ internal sealed class GitClient(Action<string> log)
         return candidates.FirstOrDefault(File.Exists) ?? "";
     }
 
-    public async Task<GitResult> Run(string? directory, CancellationToken token, params string[] args)
+    public Task<GitResult> Run(string? directory, CancellationToken token, params string[] args) =>
+        RunCore(directory, token, keepCommitMessage: false, args);
+
+    public Task<GitResult> RunWithExistingMessage(string directory, CancellationToken token, params string[] args) =>
+        RunCore(directory, token, keepCommitMessage: true, args);
+
+    private async Task<GitResult> RunCore(string? directory, CancellationToken token, bool keepCommitMessage, string[] args)
     {
         if (!Path.IsPathFullyQualified(Executable) || !File.Exists(Executable))
             throw new InvalidOperationException("설정에서 설치된 git.exe의 경로를 선택하세요.");
@@ -87,12 +93,13 @@ internal sealed class GitClient(Action<string> log)
         info.ArgumentList.Add("--no-pager");
         // Limit literal path handling to commands receiving file paths from the UI.
         // Stash runs its own Git commands and needs normal pathspec behavior.
-        if (args[0] is "add" or "diff" or "diff-tree" or "restore" or "rm")
+        if (args[0] is "add" or "diff" or "diff-tree" or "restore" or "rm" or "status")
             info.ArgumentList.Add("--literal-pathspecs");
         foreach (var arg in args) info.ArgumentList.Add(arg);
         foreach (string key in new[] { "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE" })
             info.Environment.Remove(key);
         info.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        if (keepCommitMessage) info.Environment["GIT_EDITOR"] = ":";
         // Avoid logging commit messages, config values, remote URLs, and tool output.
         log("$ git " + args[0]);
         using var process = Process.Start(info) ?? throw new InvalidOperationException("Git을 시작하지 못했습니다.");

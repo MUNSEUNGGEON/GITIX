@@ -40,6 +40,39 @@ try
     var files = CommitFile.Parse(await Run(root.DiffArguments(true)));
     Require(files.Single().Path == "한글 [파일].txt", "Root commit with literal Korean path");
     Console.WriteLine("History graph and search passed");
+
+    var integration = new GitIntegration(git);
+    const string conflict = "한글 [충돌].txt";
+    await Commit(conflict, "base");
+    await Run("switch", "-c", "other");
+    await Commit(conflict, "other-side");
+    await Run("switch", "--", "main");
+    await Commit(conflict, "main-side");
+    await Run("branch", "rebase-target");
+    await Run("switch", "--", "other");
+    string before = (await Run("rev-parse", "HEAD")).Trim();
+    foreach (var kind in new[] { IntegrationKind.Merge, IntegrationKind.Rebase })
+    {
+        var start = await integration.Start(folder, kind, "rebase-target", default);
+        Require(start.Code != 0 && await integration.Inspect(folder, default) == kind, $"{kind} conflicts detected");
+        try { await integration.Finish(folder, kind, false, default); throw new Exception("Unresolved conflicts accepted"); }
+        catch (InvalidOperationException error) when (error.Message.Contains("충돌")) { }
+        Require((await integration.Finish(folder, kind, true, default)).Code == 0 &&
+            (await Run("rev-parse", "HEAD")).Trim() == before, $"{kind} abort restores branch");
+    }
+    // Use separate branches so the successful merge does not consume the rebase fixture.
+    await Run("branch", "merge-continue");
+    foreach (var kind in new[] { IntegrationKind.Merge, IntegrationKind.Rebase })
+    {
+        await Run("switch", "--", kind == IntegrationKind.Merge ? "merge-continue" : "other");
+        Require((await integration.Start(folder, kind, "rebase-target", default)).Code != 0, $"{kind} started with conflict");
+        File.WriteAllText(Path.Combine(folder, conflict), "resolved\n");
+        var resolved = await integration.Resolve(folder, conflict, default);
+        Require(resolved.Code == 0, $"Resolve literal path: {resolved.Error}");
+        var finish = await integration.Finish(folder, kind, false, default);
+        Require(finish.Code == 0 && await integration.Inspect(folder, default) == IntegrationKind.None, $"{kind} continues: {finish.Error}");
+    }
+    Console.WriteLine("Merge and rebase conflict detection, abort, resolution and continuation passed");
 }
 finally
 {
