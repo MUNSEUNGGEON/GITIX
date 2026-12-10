@@ -16,10 +16,17 @@ public partial class MainWindow : Window
 {
     private sealed record Preferences(string? GitPath, string[] Recent, bool LightTheme = false, bool SidebarCollapsed = false);
     private sealed record StashEntry(string Hash, string Label);
-    private readonly string settingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "GitWorkbench", "settings.json");
+    private sealed record WorkspaceRepo(string Path)
+    {
+        public string Name => System.IO.Path.GetFileName(Path.TrimEnd('/', '\\')) + " · " + Path;
+    }
+    private sealed record WorkspaceState(string Draft, string Remote, int Page, int Diff, int HistoryScope, string Query,
+        string? File, string? Commit);
+    private readonly string settingsFile;
     private readonly GitClient git;
     private readonly List<string> recent = [];
+    private readonly Dictionary<string, WorkspaceState> workspaceStates = new(StringComparer.OrdinalIgnoreCase);
+    private bool syncingWorkspaces;
     private CancellationTokenSource? job;
     private CancellationTokenSource? preview;
     private CancellationTokenSource? historyPreview;
@@ -31,16 +38,20 @@ public partial class MainWindow : Window
     private bool sidebarCollapsed;
     private HistoryRow[] historyRows = [];
 
-    public MainWindow()
+    public MainWindow() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "GitWorkbench", "settings.json"), checkGitOnLoad: true) { }
+
+    internal MainWindow(string preferencesFile, bool checkGitOnLoad)
     {
+        settingsFile = preferencesFile;
         InitializeComponent();
         git = new GitClient(Log);
         ReadPreferences();
-        RecentRepos.ItemsSource = recent.ToArray();
+        SyncWorkspaces();
         ApplyTheme();
         ApplySidebar();
         UpdateNavigation();
-        Loaded += async (_, _) => await RunJob("Git 확인", CheckGit);
+        if (checkGitOnLoad) Loaded += async (_, _) => await RunJob("Git 확인", CheckGit);
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -94,7 +105,7 @@ public partial class MainWindow : Window
             if (!File.Exists(settingsFile)) return;
             var saved = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(settingsFile));
             if (saved?.GitPath is { } path && File.Exists(path)) git.Executable = path;
-            if (saved?.Recent is { } paths) recent.AddRange(paths.Where(Directory.Exists).Take(10));
+            if (saved?.Recent is { } paths) recent.AddRange(paths.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase));
             lightTheme = saved?.LightTheme == true;
             sidebarCollapsed = saved?.SidebarCollapsed == true;
         }
@@ -188,21 +199,119 @@ public partial class MainWindow : Window
         string root = await Git(folder, token, "rev-parse", "--show-toplevel");
         root = Path.GetFullPath(root);
         var nextStatus = await GetStatus(root, token);
-        if (!string.Equals(root, repo, StringComparison.OrdinalIgnoreCase))
+        bool different = !string.Equals(root, repo, StringComparison.OrdinalIgnoreCase);
+        WorkspaceState? state = null;
+        if (different)
         {
-            CommitMessage.Clear();
-            RemoteName.Text = "origin";
+            SaveWorkspaceState();
+            workspaceStates.TryGetValue(root, out state);
+            updating = true;
+            CommitMessage.Text = state?.Draft ?? "";
+            RemoteName.Text = state?.Remote ?? "origin";
+            DiffMode.SelectedIndex = state?.Diff ?? 0;
+            HistoryScope.SelectedIndex = state?.HistoryScope ?? 0;
+            HistorySearch.Text = state?.Query ?? "";
             NewBranch.Clear();
+            Files.ItemsSource = null;
+            History.ItemsSource = null;
+            updating = false;
         }
         repo = root;
         ApplyStatus(nextStatus);
         recent.RemoveAll(path => string.Equals(path, root, StringComparison.OrdinalIgnoreCase));
         recent.Insert(0, root);
-        if (recent.Count > 10) recent.RemoveAt(10);
-        RecentRepos.ItemsSource = recent.ToArray();
-        RecentRepos.SelectedIndex = 0;
+        SyncWorkspaces();
         SavePreferences();
         await LoadRepositoryDetails(token);
+        if (different)
+        {
+            updating = true;
+            try
+            {
+                if (state?.File is { } file && nextStatus.Files.FirstOrDefault(item => item.Path == file) is { } changed)
+                    Files.SelectedItem = changed;
+                if (state?.Commit is { } hash &&
+                    History.Items.OfType<HistoryRow>().FirstOrDefault(item => item.Commit.Hash == hash) is { } row)
+                    History.SelectedItem = row;
+            }
+            finally { updating = false; }
+            Views.SelectedIndex = state?.Page ?? 0;
+        }
+    }
+
+    private void SaveWorkspaceState()
+    {
+        if (repo is null) return;
+        workspaceStates[repo] = new(CommitMessage.Text, RemoteName.Text, Views.SelectedIndex, DiffMode.SelectedIndex,
+            HistoryScope.SelectedIndex, HistorySearch.Text, (Files.SelectedItem as ChangedFile)?.Path,
+            (History.SelectedItem as HistoryRow)?.Commit.Hash);
+    }
+
+    private void SyncWorkspaces()
+    {
+        syncingWorkspaces = true;
+        try
+        {
+            RecentRepos.ItemsSource = recent.ToArray();
+            RecentRepos.SelectedItem = repo;
+            var entries = recent.Select(path => new WorkspaceRepo(path)).ToArray();
+            WorkspaceRepos.ItemsSource = entries;
+            WorkspaceRepos.SelectedItem = entries.FirstOrDefault(item => item.Path.Equals(repo, StringComparison.OrdinalIgnoreCase));
+        }
+        finally { syncingWorkspaces = false; }
+        UpdateActionButtons();
+    }
+
+    private async void Workspace_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (syncingWorkspaces || job is not null || WorkspaceRepos.SelectedItem is not WorkspaceRepo selected ||
+            selected.Path.Equals(repo, StringComparison.OrdinalIgnoreCase)) return;
+        await RunJob("저장소 전환", ct => OpenRepo(selected.Path, ct));
+        SyncWorkspaces();
+    }
+
+    private void ForgetRepo_Click(object sender, RoutedEventArgs e)
+    {
+        if (job is not null || repo is null) return;
+        if (MessageBox.Show(this, "현재 저장소를 GITIX 목록에서 빼시겠습니까? 디스크의 파일과 Git 기록은 그대로 유지됩니다.",
+            "저장소 등록 해제", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (CommitMessage.Text.Length > 0)
+        {
+            if (MessageBox.Show(this, "앱에 입력해 둔 커밋 메시지도 지워집니다. 계속하시겠습니까?",
+                "커밋 초안", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        }
+        preview?.Cancel();
+        historyPreview?.Cancel();
+        workspaceStates.Remove(repo);
+        recent.RemoveAll(path => path.Equals(repo, StringComparison.OrdinalIgnoreCase));
+        repo = null;
+        status = null;
+        updating = true;
+        Files.ItemsSource = History.ItemsSource = Stashes.ItemsSource = Branches.ItemsSource = null;
+        historyRows = [];
+        ClearCommitDetails();
+        CommitMessage.Clear();
+        HistorySearch.Clear();
+        RemoteName.Text = "origin";
+        RemoteUrl.Clear();
+        AuthorName.Clear();
+        AuthorEmail.Clear();
+        updating = false;
+        RepoTitle.Text = "저장소를 선택하세요";
+        RepoPath.Text = "로컬 Git 작업 공간";
+        StatusBranch.Text = "";
+        HomeBranch.Text = "저장소 선택";
+        HomeTracking.Text = "로컬 폴더를 열어 Git 작업을 시작하세요.";
+        ChangedCount.Text = AheadCount.Text = "—";
+        StageCount.Text = "스테이징 —";
+        BehindCount.Text = "추적 브랜치 기준";
+        HistoryBranch.Text = "저장소를 선택하면 현재 브랜치가 표시됩니다.";
+        HistoryUpstream.Text = "원격 미연결";
+        ChangesSummary.Text = "저장소를 열어 파일 변경을 확인하세요.";
+        Views.SelectedIndex = 0;
+        SyncWorkspaces();
+        SavePreferences();
+        StatusLine.Text = "저장소 등록을 해제했습니다.";
     }
 
     private async Task<RepoStatus> GetStatus(string folder, CancellationToken token) =>
@@ -466,6 +575,8 @@ public partial class MainWindow : Window
             Stashes is null || UndoCommitButton is null) return;
         bool ready = job is null && repo is not null;
         HistoryScope.IsEnabled = ready;
+        WorkspaceRepos.IsEnabled = job is null;
+        ForgetRepo.IsEnabled = ready;
         UndoCommitButton.IsEnabled = ready && status is { Initial: false, Branch: not "(detached)" };
         DiscardButton.IsEnabled = ready && Files.SelectedItem is ChangedFile { CanDiscard: true };
         StashQuick.IsEnabled = StashNew.IsEnabled = ready && status is { Initial: false } &&

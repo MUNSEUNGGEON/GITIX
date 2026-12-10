@@ -216,6 +216,13 @@
           </StackPanel>
         </DockPanel>
         <StackPanel x:Name="SidebarBody" Margin="9,8">
+          <TextBlock Text="작업공간" FontWeight="SemiBold" Margin="8,0,0,5" Foreground="{DynamicResource Gitix.TextBrush}"/>
+          <ComboBox x:Name="WorkspaceRepos" SelectionChanged="Workspace_Changed" AutomationProperties.Name="저장소 전환"
+                    DisplayMemberPath="Name" Margin="0,0,0,6"/>
+          <UniformGrid Columns="2" Margin="0,0,0,9">
+            <Button Click="Open_Click">등록…</Button>
+            <Button x:Name="ForgetRepo" Click="ForgetRepo_Click" Margin="0">등록 해제</Button>
+          </UniformGrid>
           <StackPanel x:Name="Navigation">
             <Button Style="{StaticResource Nav}" Tag="0" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="repository" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="저장소 홈"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="1" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="diff" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="변경 사항"/></StackPanel></Button>
