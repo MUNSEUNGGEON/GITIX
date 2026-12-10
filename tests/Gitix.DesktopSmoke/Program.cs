@@ -60,6 +60,9 @@ static class Program
         Require(Control<TextBox>("CommitMessage").Text == "두 번째 초안" &&
             Control<ComboBox>("WorkspaceRepos").Items.Count == 2 &&
             Control<TextBlock>("RepoPath").Text == second, "Workspace list and active target do not agree");
+        Require(Control<ComboBox>("WorkspaceRepos").SelectionBoxItemTemplate != null &&
+            Control<TextBlock>("RepoTitle").Text.Contains("다른 저장소") &&
+            Control<TextBlock>("CommitStageCount").Text == "포함 파일 0개", "Repository identity and commit summary are visible");
         Control<TabControl>("Views").SelectedIndex = 2;
         Wait(Invoke("LoadCommitDetails"));
         Require(Control<ListBox>("History").Items.Count == 1 &&

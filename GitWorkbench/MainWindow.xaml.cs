@@ -18,7 +18,7 @@ public partial class MainWindow : Window
     private sealed record StashEntry(string Hash, string Label);
     private sealed record WorkspaceRepo(string Path)
     {
-        public string Name => System.IO.Path.GetFileName(Path.TrimEnd('/', '\\')) + " · " + Path;
+        public string Name => new DirectoryInfo(Path).Name;
     }
     private sealed record WorkspaceState(string Draft, string Remote, int Page, int Diff, int HistoryScope, string Query,
         string? File, string? Commit);
@@ -315,6 +315,7 @@ public partial class MainWindow : Window
         HistoryBranch.Text = "저장소를 선택하면 현재 브랜치가 표시됩니다.";
         HistoryUpstream.Text = "원격 미연결";
         ChangesSummary.Text = "저장소를 열어 파일 변경을 확인하세요.";
+        CommitStageCount.Text = "포함 파일 0개";
         IntegrationStatus.Text = "저장소를 먼저 여세요.";
         Views.SelectedIndex = 0;
         SyncWorkspaces();
@@ -335,19 +336,22 @@ public partial class MainWindow : Window
     private void ApplyStatus(RepoStatus value)
     {
         status = value;
-        RepoTitle.Text = Path.GetFileName(repo) + "  ·  " + value.Branch;
+        string branch = value.Branch == "(detached)" ? "분리된 HEAD" : value.Branch;
+        RepoTitle.Text = $"{new DirectoryInfo(repo!).Name}  ·  {branch}";
         RepoPath.Text = repo;
-        StatusBranch.Text = value.Branch == "(detached)" ? "분리된 HEAD" : value.Branch;
-        HomeBranch.Text = value.Branch == "(detached)" ? "분리된 HEAD" : value.Branch;
+        StatusBranch.Text = branch;
+        HomeBranch.Text = branch;
         HomeTracking.Text = value.Upstream is { } upstream ? $"추적 브랜치 {upstream}"
             : value.Initial ? "첫 커밋을 만들 수 있습니다." : "추적 브랜치가 연결되어 있지 않습니다.";
         HistoryBranch.Text = $"현재 브랜치   {HomeBranch.Text}";
         HistoryUpstream.Text = value.Upstream is { } remote
             ? $"{remote}   ·   ↑ {value.Ahead}   ↓ {value.Behind}" : "추적 브랜치 없음";
         ChangedCount.Text = value.Files.Count.ToString();
-        StageCount.Text = $"스테이징 {value.Files.Count(file => file.Staged)}개";
+        int stagedCount = value.Files.Count(file => file.Staged);
+        StageCount.Text = $"스테이징 {stagedCount}개";
+        CommitStageCount.Text = $"포함 파일 {stagedCount}개";
         ChangesSummary.Text = value.Files.Count == 0 ? "작업 폴더가 깨끗합니다." :
-            $"변경 파일 {value.Files.Count}개  ·  커밋에 포함 {value.Files.Count(file => file.Staged)}개";
+            $"변경 파일 {value.Files.Count}개  ·  커밋에 포함 {stagedCount}개";
         AheadCount.Text = value.Upstream is null ? "—" : $"↑ {value.Ahead}";
         BehindCount.Text = value.Upstream is null ? "첫 Push에서 연결" : $"↓ {value.Behind}개 가져오기 대기";
         string? selected = (Files.SelectedItem as ChangedFile)?.Path;
@@ -599,11 +603,9 @@ public partial class MainWindow : Window
     {
         if (element is Image { Tag: string icon } image)
         {
-            bool accentBackground = icon == "push-accent";
-            string variant = lightTheme != accentBackground ? "Light" : "Dark";
-            string asset = accentBackground ? "push" : icon;
+            string variant = lightTheme ? "Light" : "Dark";
             image.Source = new BitmapImage(new Uri(
-                $"pack://application:,,,/GITIX;component/Assets/Icons/{variant}/{asset}-20.png"));
+                $"pack://application:,,,/GITIX;component/Assets/Icons/{variant}/{icon}-20.png"));
         }
         foreach (var child in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
             UpdateIcons(child);

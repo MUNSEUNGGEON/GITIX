@@ -4,7 +4,8 @@
         xmlns:local="clr-namespace:GitWorkbench"
         Title="GITIX – Git GUI Client" Icon="Assets/GITIX.ico" WindowStyle="None" StateChanged="Caption_StateChanged"
         Width="1280" Height="820" MinWidth="1024" MinHeight="640" Background="{DynamicResource Gitix.WindowBrush}"
-        FontFamily="{StaticResource Gitix.UiFont}" FontSize="13" Foreground="{DynamicResource Gitix.TextBrush}" UseLayoutRounding="True">
+        FontFamily="{StaticResource Gitix.UiFont}" FontSize="14" Language="ko-KR"
+        Foreground="{DynamicResource Gitix.TextBrush}" UseLayoutRounding="True">
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0"
                         CornerRadius="0" UseAeroCaptionButtons="False"/>
@@ -37,7 +38,7 @@
       </Setter>
     </Style>
     <Style TargetType="Button">
-      <Setter Property="Padding" Value="10,4"/><Setter Property="MinHeight" Value="32"/><Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Padding" Value="8,4"/><Setter Property="MinHeight" Value="32"/><Setter Property="Margin" Value="0,0,8,0"/>
       <Setter Property="Background" Value="{DynamicResource Gitix.SurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource Gitix.TextBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Gitix.BorderBrush}"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
@@ -46,7 +47,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
               <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalAlignment="Center" RecognizesAccessKey="True"/>
             </Border>
@@ -95,12 +96,12 @@
     <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="{DynamicResource Gitix.SurfaceBrush}"/><Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="{DynamicResource Gitix.TextBrush}"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
-      <Setter Property="Margin" Value="0,0,0,3"/><Setter Property="Padding" Value="10,4"/>
+      <Setter Property="MinHeight" Value="36"/><Setter Property="Margin" Value="0,0,0,4"/><Setter Property="Padding" Value="8,4"/>
     </Style>
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource Gitix.SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource Gitix.BorderBrush}"/>
-      <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="11"/>
-      <Setter Property="Padding" Value="19"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Padding" Value="16"/>
     </Style>
     <Style TargetType="TextBox">
       <Setter Property="Padding" Value="8"/><Setter Property="BorderBrush" Value="{DynamicResource Gitix.BorderBrush}"/>
@@ -174,7 +175,7 @@
     </Style>
   </Window.Resources>
   <DockPanel Background="{DynamicResource Gitix.WindowBrush}">
-    <Border DockPanel.Dock="Top" Height="38" Margin="7,6,7,0" CornerRadius="9" Background="{DynamicResource Gitix.SurfaceBrush}"
+    <Border DockPanel.Dock="Top" Height="36" Margin="8,8,8,0" CornerRadius="8" Background="{DynamicResource Gitix.SurfaceBrush}"
             BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="1">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,4,0">
@@ -191,37 +192,34 @@
                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
           </Button>
         </StackPanel>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Style="{StaticResource CaptionButton}" Width="42" Height="32" Click="Caption_SystemMenu"
+        <DockPanel VerticalAlignment="Center">
+          <Button DockPanel.Dock="Left" Style="{StaticResource CaptionButton}" Width="40" Height="32" Click="Caption_SystemMenu"
                   ToolTip="창 메뉴" AutomationProperties.Name="창 메뉴 열기">
             <Image Width="20" Height="20" Source="Assets/Logo.png"/>
           </Button>
-          <TextBlock Text="GITIX" FontFamily="{StaticResource Gitix.BrandFont}" FontWeight="Bold" FontSize="15"
+          <TextBlock DockPanel.Dock="Left" Text="GITIX" FontFamily="{StaticResource Gitix.BrandFont}" FontWeight="Bold" FontSize="16"
                      VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextBrush}"/>
-          <Border Width="1" Height="12" Background="{DynamicResource Gitix.BorderBrush}" Margin="11,0"/>
-          <TextBlock Text="Git GUI Client" FontSize="11" VerticalAlignment="Center"
-                     Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
-        </StackPanel>
+          <Border DockPanel.Dock="Left" Width="1" Height="16" Background="{DynamicResource Gitix.BorderBrush}" Margin="12,0"/>
+          <TextBlock x:Name="RepoTitle" Text="저장소를 선택하세요" FontSize="13" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
+        </DockPanel>
       </DockPanel>
     </Border>
     <Border DockPanel.Dock="Top" Background="{DynamicResource Gitix.SurfaceBrush}" Height="48" Padding="14,0" BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="0,0,0,1">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Click="Refresh_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="refresh" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="새로고침"/></StackPanel></Button><Button Click="Fetch_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="fetch" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="Fetch"/></StackPanel></Button>
-          <Button Click="Pull_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="pull" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="Pull"/></StackPanel></Button><Button Tag="2" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="branch" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="브랜치"/></StackPanel></Button><Button Click="Push_Click" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="push-accent" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.AccentTextBrush}" VerticalAlignment="Center" Text="Push"/></StackPanel></Button>
+          <Button Click="Pull_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="pull" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="Pull"/></StackPanel></Button><Button Tag="2" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="branch" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="브랜치"/></StackPanel></Button><Button Click="Push_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="push" Margin="0,0,6,0"/><TextBlock VerticalAlignment="Center" Text="Push"/></StackPanel></Button>
           <Button x:Name="ThemeButton" Click="Theme_Click" ToolTip="다크·라이트 테마 전환">라이트 모드</Button>
           <Button x:Name="CancelButton" Click="Cancel_Click" IsEnabled="False">취소</Button>
         </StackPanel>
-        <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
-          <StackPanel><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" x:Name="RepoTitle" FontSize="16" FontWeight="Bold"
-                                 Text="저장소를 선택하세요" TextTrimming="CharacterEllipsis"/>
-            <TextBlock x:Name="RepoPath" FontSize="11" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"
-                       Text="로컬 Git 작업 공간" TextTrimming="CharacterEllipsis"/></StackPanel>
-        </DockPanel>
+        <TextBlock x:Name="RepoPath" FontSize="12" Margin="0,0,16,0" VerticalAlignment="Center"
+                   Foreground="{DynamicResource Gitix.TextSecondaryBrush}" Text="로컬 Git 작업 공간"
+                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </Border>
-    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Gitix.SurfaceBrush}" Height="30" Padding="12,0"
-            Margin="7,0,7,6" CornerRadius="9" BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="1">
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Gitix.SurfaceBrush}" Height="32" Padding="12,0"
+            Margin="8,0,8,8" CornerRadius="8" BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="1">
       <DockPanel VerticalAlignment="Center"><TextBlock x:Name="StatusBranch" DockPanel.Dock="Left" Margin="0,0,14,0" FontSize="11" Foreground="{DynamicResource Gitix.AccentBrush}"/>
       <TextBlock x:Name="StatusLine" FontSize="11" Foreground="{DynamicResource Gitix.TextBrush}" Text="Git 확인 중" TextTrimming="CharacterEllipsis"/></DockPanel>
     </Border>
@@ -239,7 +237,11 @@
         <StackPanel x:Name="SidebarBody" Margin="9,8">
           <TextBlock Text="작업공간" FontWeight="SemiBold" Margin="8,0,0,5" Foreground="{DynamicResource Gitix.TextBrush}"/>
           <ComboBox x:Name="WorkspaceRepos" SelectionChanged="Workspace_Changed" AutomationProperties.Name="저장소 전환"
-                    DisplayMemberPath="Name" Margin="0,0,0,6"/>
+                    Margin="0,0,0,8">
+            <ComboBox.ItemTemplate>
+              <DataTemplate><TextBlock Text="{Binding Name}" ToolTip="{Binding Path}" TextTrimming="CharacterEllipsis"/></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
           <UniformGrid Columns="2" Margin="0,0,0,9">
             <Button Click="Open_Click">등록…</Button>
             <Button x:Name="ForgetRepo" Click="ForgetRepo_Click" Margin="0">등록 해제</Button>
@@ -248,7 +250,7 @@
             <Button Style="{StaticResource Nav}" Tag="0" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="repository" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="저장소 홈"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="1" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="diff" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="변경 사항"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="2" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="history" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="브랜치 · 이력"/></StackPanel></Button>
-            <Button Style="{StaticResource Nav}" Tag="6" Click="Navigate_Click">Merge · Rebase</Button>
+            <Button Style="{StaticResource Nav}" Tag="6" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="branch" Margin="0,0,6,0"/><TextBlock VerticalAlignment="Center" Text="Merge · Rebase"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="5" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="stash" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="Stash · 임시 보관"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="3" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="settings" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="원격 · 설정"/></StackPanel></Button>
             <Button Style="{StaticResource Nav}" Tag="4" Click="Navigate_Click"><StackPanel Orientation="Horizontal"><Image Width="20" Height="20" Tag="terminal" Margin="0,0,6,0"/><TextBlock Foreground="{DynamicResource Gitix.TextBrush}" VerticalAlignment="Center" Text="명령 로그"/></StackPanel></Button>
@@ -318,10 +320,10 @@
               <TextBlock x:Name="ChangesSummary" Text="저장소를 열어 파일 변경을 확인하세요." Foreground="{DynamicResource Gitix.TextSecondaryBrush}" Margin="0,5,0,0"/></StackPanel>
           </DockPanel>
           <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <DockPanel Grid.Column="0">
               <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <WrapPanel><Button Click="Stage_Click">포함</Button><Button Click="Unstage_Click">해제</Button><Button Click="StageAll_Click">모두 포함</Button></WrapPanel>
+                <WrapPanel><Button Click="Stage_Click" ToolTip="선택 파일을 다음 커밋에 포함">포함</Button><Button Click="Unstage_Click" ToolTip="선택 파일을 다음 커밋에서 제외">해제</Button><Button Click="StageAll_Click">모두 포함</Button></WrapPanel>
               </StackPanel>
               <Button DockPanel.Dock="Bottom" x:Name="DiscardButton" IsEnabled="False" Style="{StaticResource QuietDanger}"
                       Margin="0,9,0,0" Click="Discard_Click" ToolTipService.ShowOnDisabled="True"
@@ -343,8 +345,8 @@
             <DockPanel Grid.Column="2">
               <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                 <TextBlock Foreground="{DynamicResource Gitix.TextBrush}" Text="파일 비교" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <ComboBox x:Name="DiffMode" Width="160" SelectedIndex="0" SelectionChanged="File_Changed">
-                  <ComboBoxItem>작업 폴더</ComboBoxItem><ComboBoxItem>스테이징</ComboBoxItem>
+                <ComboBox x:Name="DiffMode" Width="224" SelectedIndex="0" SelectionChanged="File_Changed" AutomationProperties.Name="파일 비교 기준">
+                  <ComboBoxItem>스테이징 ↔ 작업 폴더</ComboBoxItem><ComboBoxItem>마지막 커밋 ↔ 스테이징</ComboBoxItem>
                 </ComboBox>
               </StackPanel>
               <Grid>
@@ -382,10 +384,12 @@
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <TextBlock Foreground="{DynamicResource Gitix.TextBrush}" Text="커밋 메시지 (첫 줄은 제목)" FontWeight="Bold" Margin="0,0,0,5"/>
+              <TextBlock Foreground="{DynamicResource Gitix.TextBrush}" Text="커밋 메시지" FontWeight="SemiBold" Margin="0,0,0,4"/>
+              <TextBlock Grid.Column="1" x:Name="CommitStageCount" Text="포함 파일 0개" Margin="12,0,0,4"
+                         FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
               <TextBox Grid.Row="1" x:Name="CommitMessage" AcceptsReturn="True" Height="65" VerticalScrollBarVisibility="Auto"/>
               <Button Grid.Row="1" Grid.Column="1" x:Name="LocalCommitButton" Click="Commit_Click" Style="{StaticResource Primary}"
-                      Height="36" MinWidth="102" VerticalAlignment="Bottom" Margin="10,0,0,0">로컬 커밋</Button>
+                      Height="36" MinWidth="104" VerticalAlignment="Bottom" Margin="12,0,0,0">로컬 커밋</Button>
             </Grid>
           </Border>
         </Grid>
@@ -396,7 +400,7 @@
           <Border Style="{StaticResource Card}" Background="{DynamicResource Gitix.SurfaceRaisedBrush}" Padding="0" Margin="0,0,0,8">
             <DockPanel>
               <Border DockPanel.Dock="Left" Width="4" Background="{DynamicResource Gitix.AccentBrush}" CornerRadius="4,0,0,4"/>
-              <Grid Margin="13,9">
+              <Grid Margin="12,8">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel>
                   <TextBlock Text="브랜치 · 이력" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource Gitix.TextBrush}"/>
@@ -441,21 +445,22 @@
           <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
             <DockPanel>
               <Grid DockPanel.Dock="Top" Background="{DynamicResource Gitix.SurfaceRaisedBrush}" Height="28" Margin="0,0,0,1">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                <TextBlock Text="그래프     커밋 메시지" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Gitix.TextBrush}"/>
-                <TextBlock Grid.Column="1" Text="작성자" VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
-                <TextBlock Grid.Column="2" Text="날짜" VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="104"/><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                <TextBlock Text="그래프" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Gitix.TextBrush}"/>
+                <TextBlock Grid.Column="1" Text="해시" VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
+                <TextBlock Grid.Column="2" Text="커밋 메시지" VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextBrush}"/>
+                <TextBlock Grid.Column="3" Text="작성자" VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
+                <TextBlock Grid.Column="4" Text="날짜" VerticalAlignment="Center" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
               </Grid>
               <ListBox x:Name="History" SelectionChanged="History_Changed" BorderThickness="0">
                 <ListBox.ItemTemplate><DataTemplate>
                   <Grid MinHeight="32">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                    <DockPanel Margin="0,0,12,0">
-                      <local:GraphGlyph DockPanel.Dock="Left" Width="95" Row="{Binding}"
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="94"/><ColumnDefinition Width="72"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+                    <local:GraphGlyph Row="{Binding}"
                                         Continuous="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
-                      <TextBlock DockPanel.Dock="Left" Text="{Binding Commit.ShortHash}" FontFamily="{StaticResource Gitix.CodeFont}" FontSize="11"
+                    <TextBlock Grid.Column="1" Text="{Binding Commit.ShortHash}" FontFamily="{StaticResource Gitix.CodeFont}" FontSize="12"
                                  Foreground="{DynamicResource Gitix.TextSecondaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                      <StackPanel VerticalAlignment="Center">
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0">
                         <TextBlock Text="{Binding Commit.Subject}" ToolTip="{Binding Commit.Subject}" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource Gitix.TextBrush}"/>
                         <TextBlock Text="{Binding Refs}" ToolTip="{Binding Refs}" FontSize="11" TextTrimming="CharacterEllipsis"
@@ -464,11 +469,10 @@
                             <Setter Property="Visibility" Value="Collapsed"/>
                           </DataTrigger></Style.Triggers></Style></TextBlock.Style>
                         </TextBlock>
-                      </StackPanel>
-                    </DockPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding Commit.Author}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding Commit.Author}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
-                    <TextBlock Grid.Column="2" Text="{Binding Commit.Date}" FontSize="11" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="4" Text="{Binding Commit.Date}" FontSize="12" VerticalAlignment="Center"
                                Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
                   </Grid>
                 </DataTemplate></ListBox.ItemTemplate>
@@ -480,11 +484,11 @@
               <StackPanel DockPanel.Dock="Top" Background="{DynamicResource Gitix.SurfaceRaisedBrush}" Margin="0,0,0,1">
                 <TextBlock x:Name="CommitTitle" Text="커밋 상세" FontSize="15" FontWeight="SemiBold" Margin="10,7,10,3"
                            TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gitix.TextBrush}"/>
-                <TextBlock x:Name="CommitMeta" Text="위 목록에서 커밋을 선택하세요." Margin="10,0,10,7" FontSize="11"
+                <TextBlock x:Name="CommitMeta" Text="위 목록에서 커밋을 선택하세요." Margin="12,0,12,8" FontSize="12"
                            TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gitix.TextSecondaryBrush}"/>
               </StackPanel>
               <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="244"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Top" x:Name="CommitFileCount" Text="변경 파일" FontWeight="SemiBold" Margin="10,7"
                              Foreground="{DynamicResource Gitix.TextBrush}"/>
@@ -500,8 +504,10 @@
                   </ListBox>
                 </DockPanel>
                 <DockPanel Grid.Column="1">
-                  <TextBlock DockPanel.Dock="Top" x:Name="CommitDiffTitle" Text="선택 파일 비교" FontWeight="SemiBold" Margin="10,7"
-                             TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gitix.TextBrush}"/>
+                  <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="1,0,0,1">
+                    <TextBlock x:Name="CommitDiffTitle" Text="선택 파일 비교" FontWeight="SemiBold" Margin="12,8"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Gitix.TextBrush}"/>
+                  </Border>
                   <RichTextBox x:Name="CommitDiff" IsReadOnly="True" FontFamily="{StaticResource Gitix.CodeFont}" FontSize="12"
                                Background="{DynamicResource Gitix.WindowBrush}" Foreground="{DynamicResource Gitix.TextBrush}"
                                BorderBrush="{DynamicResource Gitix.BorderBrush}" BorderThickness="1,0,0,0" VerticalScrollBarVisibility="Auto"/>
