@@ -1,0 +1,32 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="GITIX" Manufacturer="GITIX" Version="$(var.ProductVersion)"
+           UpgradeCode="53ad2661-59b9-4f77-a002-55ba94602c84" Language="1042" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="더 최신 버전의 GITIX가 설치되어 있습니다." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="GITIX.ico" SourceFile="$(var.BrandIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="GITIX.ico" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="GITIX" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuEntry" Guid="90fcce28-a527-42e1-94db-bb9a76f782f1">
+        <Shortcut Id="StartMenuShortcut" Name="GITIX" Target="[INSTALLFOLDER]GITIX.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="GITIX.ico" />
+        <RegistryValue Root="HKCU" Key="Software\GITIX\Installer" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Application">
+      <ComponentGroupRef Id="PublishedFiles" />
+      <ComponentRef Id="StartMenuEntry" />
+    </Feature>
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="PublishedFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**">
+        <Exclude Files="$(var.PublishDir)\**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

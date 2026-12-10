@@ -390,6 +390,7 @@ public partial class MainWindow : Window
             .Select(parts => new StashEntry(parts[0], parts[1])).ToArray();
         Stashes.ItemsSource = entries;
         Stashes.SelectedItem = entries.FirstOrDefault(entry => entry.Hash == selectedStash) ?? entries.FirstOrDefault();
+        UpdateActionButtons();
     }
 
     private async Task LoadHistory(CancellationToken token)
@@ -887,14 +888,15 @@ public partial class MainWindow : Window
         if (repo is not { } directory || job is not null || sender is not Button { Tag: string action } ||
             IntegrationTarget.SelectedItem is not string target) return;
         var kind = action == "Merge" ? IntegrationKind.Merge : IntegrationKind.Rebase;
+        string? currentBranch = status?.Branch;
         string name = kind == IntegrationKind.Merge ? "병합" : "리베이스";
         string effect = kind == IntegrationKind.Merge ? "선택한 브랜치의 변경을 현재 브랜치에 합칩니다."
             : "현재 브랜치의 커밋을 대상 브랜치 위에 다시 적용합니다. 다시 적용되는 커밋의 해시가 바뀔 수 있습니다.";
-        if (MessageBox.Show(this, $"현재: {status?.Branch}\n대상: {target}\n\n{effect}\n작업 폴더에 변경이 있으면 시작을 차단합니다.",
+        if (MessageBox.Show(this, $"현재: {currentBranch}\n대상: {target}\n\n{effect}\n작업 폴더에 변경이 있으면 시작을 차단합니다.",
             name + " 시작", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
         await RunJob(name + " 시작", async ct =>
         {
-            var result = await integration.Start(directory, kind, target, ct);
+            var result = await integration.Start(directory, kind, target, ct, currentBranch);
             await Refresh(ct);
             if (result.Code != 0 && (integrationKind != kind || IntegrationConflicts.Items.Count == 0))
                 throw new InvalidOperationException(GitClient.SafeError(result.Error));

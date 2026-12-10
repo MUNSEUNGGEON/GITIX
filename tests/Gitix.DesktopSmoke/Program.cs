@@ -61,6 +61,15 @@ static class Program
         Wait(Invoke("LoadCommitDetails"));
         Require(Control<ListBox>("History").Items.Count == 1 &&
             Control<TextBlock>("CommitFileCount").Text.Contains("1개"), "History details did not load");
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var job = Invoke("RunJob", "테스트 작업", (Func<CancellationToken, Task>)(_ => ready.Task), true);
+        Require(!Control<ComboBox>("WorkspaceRepos").IsEnabled, "Workspace picker stays enabled during a Git operation");
+        ready.SetResult();
+        Wait(job);
+        Require(Control<ComboBox>("WorkspaceRepos").IsEnabled && Control<TextBlock>("RepoPath").Text == second,
+            "Active repository changed or picker stayed locked after Git operation");
+        Control<TabControl>("Views").SelectedIndex = 6;
+        Require(Control<ListBox>("IntegrationConflicts").Items.Count == 0, "Unexpected conflicts on a clean workspace");
         window.UpdateLayout();
         window.Close();
         app.Shutdown();

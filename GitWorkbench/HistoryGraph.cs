@@ -1,7 +1,7 @@
 namespace GitWorkbench;
 
 internal sealed record GraphEdge(int From, int To);
-internal sealed record HistoryRow(HistoryEntry Commit, int Lane, GraphEdge[] In, GraphEdge[] Out, string Refs);
+internal sealed record HistoryRow(HistoryEntry Commit, int Lane, GraphEdge[] In, GraphEdge[] Out, string Refs, int LaneCount = 1);
 
 internal static class HistoryGraph
 {
@@ -33,7 +33,7 @@ internal static class HistoryGraph
             }
             rows.Add(new(commit, lane, incoming.ToArray(), outgoing.ToArray(), refs.GetValueOrDefault(commit.Hash, "")));
         }
-        return rows.ToArray();
+        return rows.Select(row => row with { LaneCount = lanes.Count }).ToArray();
     }
 
     private static int Allocate(List<string?> lanes, string hash)

@@ -38,6 +38,8 @@
 
 ![GITIX 브랜치 및 커밋 이력](./docs/images/gitix-history.png)
 
+[Merge · Rebase 화면 보기](./docs/images/gitix-integration.png)
+
 ## 주요 기능
 
 | 기능 | 상세 설명 |
@@ -104,6 +106,16 @@ GitWorkbench/bin/Release/net8.0-windows/GITIX.exe
 ```
 
 위 명령은 프레임워크 종속 빌드입니다. 실행 시 .NET 8 Desktop Runtime 및 출력 폴더에 함께 생성되는 DLL과 설정 파일이 필요합니다.
+
+### Windows x64 설치 패키지 빌드
+
+```powershell
+.\installer\Build-GITIX.ps1 -Version 0.2.0
+```
+
+스크립트는 .NET 8 Desktop 런타임을 포함한 폴더형 게시본과 사용자 단위 설치용 `GITIX_Setup_x64.msi`를 만듭니다. 빌드 경로는 실행 결과에 표시됩니다. 설치 후에도 Git for Windows는 별도로 필요합니다. MSI를 제거해도 저장소와 앱의 사용자 설정은 유지됩니다.
+
+설치·실행·제거를 검증하려면 기존 GITIX 설치가 없는 테스트 계정에서 `installer/Test-GITIX.ps1`에 생성된 MSI 경로를 지정해 실행하세요.
 
 ## 사용 가이드
 
@@ -176,19 +188,21 @@ GITIX/
 │   ├── CommitHistory.cs      # 커밋 이력 및 변경 파일 처리
 │   └── GitWorkbench.csproj   # 프로젝트 빌드 설정
 ├── docs/images/              # 앱 실행 화면
+├── installer/                # x64 MSI 빌드 및 설치 검증
+├── tests/                    # Git 연동 및 WPF 검증
 └── README.md
 ```
 
 ## 개발 방향
 
-다음은 현재 구현된 기능을 바탕으로 한 향후 개발 후보이며, 확정된 릴리스 일정은 아닙니다.
+아래 항목은 현재 개발 이정표의 구현과 로컬 검증 상태입니다.
 
 - [x] 브랜치 및 커밋 그래프 시각화
 - [x] 다중 저장소 작업환경
 - [x] Merge / Rebase 및 충돌 해결 UI
 - [x] 커밋 검색 및 이력 필터링
-- [ ] Windows 설치 패키지 및 배포 환경 구성
-- [ ] 자동화 테스트 및 안정성 개선
+- [x] Windows 설치 패키지 및 배포 환경 구성
+- [x] 자동화 테스트 및 안정성 개선
 
 **이력 범위**에서 현재 브랜치 또는 모든 브랜치와 태그를 선택하세요. 검색은 선택 범위의 최근 최대 300개 커밋을 대상으로 합니다. 검색 중에는 숨겨진 커밋을 잘못 연결해 보이지 않도록 연결선을 표시하지 않습니다.
 
@@ -196,7 +210,12 @@ GITIX/
 
 **Merge · Rebase**에서 대상 로컬 브랜치를 고르고 시작하세요. 작업 폴더에 변경이 있으면 먼저 커밋하거나 Stash에 보관합니다. 충돌이 나면 앱에서 파일을 편집기로 열고, 편집을 마친 뒤 **해결 표시**를 누르세요. 모든 충돌을 해결하면 **계속**할 수 있습니다. **중단**은 작업 시작 전 상태로 돌아갑니다.
 
-개발 검증은 PowerShell에서 `dotnet run --project .\tests\Gitix.Smoke\Gitix.Smoke.csproj`로 실행할 수 있습니다.
+개발 검증은 PowerShell에서 실행합니다. 두 테스트는 임시 저장소를 사용합니다.
+
+```powershell
+dotnet run --project .\tests\Gitix.Smoke\Gitix.Smoke.csproj
+dotnet run --project .\tests\Gitix.DesktopSmoke\Gitix.DesktopSmoke.csproj
+```
 
 ## 라이선스 및 글꼴
 

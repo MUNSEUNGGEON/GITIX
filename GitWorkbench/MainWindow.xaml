@@ -398,7 +398,7 @@
               </Grid>
               <ListBox x:Name="History" SelectionChanged="History_Changed" BorderThickness="0">
                 <ListBox.ItemTemplate><DataTemplate>
-                  <Grid>
+                  <Grid MinHeight="32">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
                     <DockPanel Margin="0,0,12,0">
                       <local:GraphGlyph DockPanel.Dock="Left" Width="95" Row="{Binding}"
@@ -544,7 +544,17 @@
           </Border>
           <DockPanel Grid.Row="2">
             <TextBlock DockPanel.Dock="Top" Text="충돌 파일" Margin="0,0,0,8" FontWeight="SemiBold" Foreground="{DynamicResource Gitix.TextBrush}"/>
-            <ListBox x:Name="IntegrationConflicts" DisplayMemberPath="Path" SelectionChanged="IntegrationFile_Changed"/>
+            <Grid>
+              <ListBox x:Name="IntegrationConflicts" DisplayMemberPath="Path" SelectionChanged="IntegrationFile_Changed"/>
+              <TextBlock Text="충돌 파일이 없습니다." HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                         Foreground="{DynamicResource Gitix.TextSecondaryBrush}">
+                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding HasItems, ElementName=IntegrationConflicts}" Value="False">
+                    <Setter Property="Visibility" Value="Visible"/>
+                  </DataTrigger></Style.Triggers>
+                </Style></TextBlock.Style>
+              </TextBlock>
+            </Grid>
           </DockPanel>
           <WrapPanel Grid.Row="3" Margin="0,12,0,0">
             <Button x:Name="EditConflictButton" Click="EditConflict_Click" IsEnabled="False">편집기에서 열기</Button>

@@ -51,6 +51,12 @@ try
     await Run("branch", "rebase-target");
     await Run("switch", "--", "other");
     string before = (await Run("rev-parse", "HEAD")).Trim();
+    await Reject(() => integration.Start(folder, IntegrationKind.Merge, "rebase-target", default, "main"), "브랜치가 바뀌었습니다");
+    string draft = Path.Combine(folder, "untracked.txt");
+    File.WriteAllText(draft, "pending");
+    await Reject(() => integration.Start(folder, IntegrationKind.Rebase, "rebase-target", default), "작업 폴더를 정리");
+    Require(File.ReadAllText(draft) == "pending", "Rejected operations preserve local work");
+    File.Delete(draft);
     foreach (var kind in new[] { IntegrationKind.Merge, IntegrationKind.Rebase })
     {
         var start = await integration.Start(folder, kind, "rebase-target", default);
@@ -84,4 +90,11 @@ finally
 static void Require(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+static async Task Reject(Func<Task> action, string message)
+{
+    try { await action(); }
+    catch (InvalidOperationException error) when (error.Message.Contains(message, StringComparison.Ordinal)) { return; }
+    throw new InvalidOperationException($"Expected refusal: {message}");
 }

@@ -24,7 +24,8 @@ internal sealed class GitIntegration(GitClient git)
         return IntegrationKind.None;
     }
 
-    public async Task<GitResult> Start(string directory, IntegrationKind kind, string branch, CancellationToken token)
+    public async Task<GitResult> Start(string directory, IntegrationKind kind, string branch, CancellationToken token,
+        string? expectedCurrentBranch = null)
     {
         if (kind is not (IntegrationKind.Merge or IntegrationKind.Rebase))
             throw new ArgumentOutOfRangeException(nameof(kind));
@@ -33,6 +34,8 @@ internal sealed class GitIntegration(GitClient git)
         var result = await git.Run(directory, token, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all");
         if (result.Code != 0) throw new InvalidOperationException(GitClient.SafeError(result.Error));
         var status = RepoStatus.Parse(result.Output);
+        if (expectedCurrentBranch is not null && status.Branch != expectedCurrentBranch)
+            throw new InvalidOperationException("현재 브랜치가 바뀌었습니다. 새로고침 후 작업 대상을 다시 확인하세요.");
         if (status.Initial || status.Branch is "" or "(detached)" || status.Files.Count > 0)
             throw new InvalidOperationException("커밋이 있는 로컬 브랜치에서 작업 폴더를 정리한 후 시작하세요. 변경은 커밋하거나 Stash에 보관할 수 있습니다.");
         if (status.Branch == branch)
