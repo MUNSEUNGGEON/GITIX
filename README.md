@@ -33,6 +33,10 @@ dotnet run --project .\GitWorkbench\GitWorkbench.csproj
 
 상단 모드 버튼으로 다크·라이트 테마를 전환할 수 있습니다. 왼쪽 패널의 토글로 탐색 영역을 접거나 펼치며, 두 설정은 다시 실행해도 유지됩니다.
 
+## 글꼴
+
+제목 표시줄의 GITIX 로고 텍스트는 Inter Bold, 한글·영문 UI는 Pretendard, diff와 로그는 JetBrains Mono를 사용합니다. 글꼴은 앱에 포함됩니다. 원본 라이선스는 [Inter](GitWorkbench/Assets/Fonts/Inter-OFL.txt), [Pretendard](GitWorkbench/Assets/Fonts/Pretendard-OFL.txt), [JetBrains Mono](GitWorkbench/Assets/Fonts/JetBrainsMono-OFL.txt)를 참고하세요.
+
 ## 프로젝트 구성
 
 - `GitWorkbench/MainWindow.xaml`은 WPF 화면을 정의합니다.

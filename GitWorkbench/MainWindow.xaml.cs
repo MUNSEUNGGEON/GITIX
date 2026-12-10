@@ -58,6 +58,34 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
+    private void Caption_Minimize(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+    private void Caption_Close(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    private void Caption_MaximizeRestore(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private void Caption_StateChanged(object? sender, EventArgs e)
+    {
+        if (CaptionSizeGlyph is null) return;
+        bool maximized = WindowState == WindowState.Maximized;
+        CaptionSizeGlyph.Data = Geometry.Parse(maximized
+            ? "M3.5,3.5 V1.5 H10.5 V8.5 H8.5 M1.5,3.5 H8.5 V10.5 H1.5 Z"
+            : "M1.5,1.5 H10.5 V10.5 H1.5 Z");
+        string label = maximized ? "이전 크기로 복원" : "최대화";
+        CaptionSizeButton.ToolTip = label;
+        AutomationProperties.SetName(CaptionSizeButton, label);
+    }
+
+    private void Caption_SystemMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement button || PresentationSource.FromVisual(this)?.CompositionTarget is not { } target) return;
+        Point origin = button.PointToScreen(new Point(0, button.ActualHeight));
+        SystemCommands.ShowSystemMenu(this, target.TransformFromDevice.Transform(origin));
+    }
+
     private void ReadPreferences()
     {
         try
@@ -310,7 +338,8 @@ public partial class MainWindow : Window
         panel.Children.Add(box);
         panel.Children.Add(button);
         var dialog = new Window { Owner = this, Title = title, Width = 480, SizeToContent = SizeToContent.Height,
-            ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel };
+            ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel,
+            FontFamily = FontFamily, FontSize = FontSize };
         dialog.SetResourceReference(BackgroundProperty, "Gitix.SurfaceBrush");
         dialog.SetResourceReference(ForegroundProperty, "Gitix.TextBrush");
         box.SetResourceReference(Control.BackgroundProperty, "Gitix.WindowBrush");
