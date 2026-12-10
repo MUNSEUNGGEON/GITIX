@@ -5,6 +5,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Themes/Gitix.Dark.xaml"/>
         <ResourceDictionary Source="Typography.xaml"/>
+        <ResourceDictionary Source="ScrollBars.xaml"/>
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

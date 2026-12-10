@@ -15,4 +15,6 @@
   <SolidColorBrush x:Key="Gitix.WarningBrush" Color="#F5C56A" />
   <SolidColorBrush x:Key="Gitix.DangerBrush" Color="#F87171" />
   <SolidColorBrush x:Key="Gitix.InfoBrush" Color="#7AAAF8" />
+  <SolidColorBrush x:Key="Gitix.ScrollThumbBrush" Color="#69788E" />
+  <SolidColorBrush x:Key="Gitix.ScrollThumbHoverBrush" Color="#A3B1C5" />
 </ResourceDictionary>

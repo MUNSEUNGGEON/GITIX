@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -32,7 +33,7 @@ static class Program
     {
         var app = new Application();
         const string prefix = "pack://application:,,,/GITIX;component/";
-        foreach (string path in new[] { "Themes/Gitix.Dark.xaml", "Typography.xaml" })
+        foreach (string path in new[] { "Themes/Gitix.Dark.xaml", "Typography.xaml", "ScrollBars.xaml" })
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(prefix + path) });
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
         var type = typeof(MainWindow);
@@ -73,10 +74,46 @@ static class Program
         Control<TabControl>("Views").SelectedIndex = 6;
         Require(Control<ListBox>("IntegrationConflicts").Items.Count == 0, "Unexpected conflicts on a clean workspace");
         TestImagePreview(window, second, Invoke);
+        TestScrollBars(window);
         window.UpdateLayout();
         window.Close();
         app.Shutdown();
-        Console.WriteLine("WPF workspace switching, history, image versions and commit layout passed");
+        Console.WriteLine("WPF workspace switching, history, image versions, commit layout and scrollbars passed");
+    }
+
+    static void TestScrollBars(Window owner)
+    {
+        var viewer = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = new Border { Width = 1200, Height = 1200 }
+        };
+        var window = new Window
+        {
+            Owner = owner, Content = viewer, Width = 350, Height = 260,
+            Left = -16000, Top = -16000, ShowInTaskbar = false
+        };
+        window.Show();
+        window.UpdateLayout();
+        var vertical = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
+        var horizontal = (ScrollBar)viewer.Template.FindName("PART_HorizontalScrollBar", viewer);
+        Require(vertical.ActualWidth == 16 && horizontal.ActualHeight == 16, "Themed scrollbar targets");
+
+        foreach (var bar in new[] { vertical, horizontal })
+        {
+            var track = (Track)bar.Template.FindName("PART_Track", bar);
+            var grip = (Border)track.Thumb.Template.FindName("Grip", track.Thumb);
+            bool isVertical = bar.Orientation == Orientation.Vertical;
+            Require((isVertical ? grip.ActualWidth : grip.ActualHeight) == 8, "Themed scrollbar grip thickness");
+            var page = track.IncreaseRepeatButton;
+            var command = (System.Windows.Input.RoutedCommand)page.Command;
+            Require(command.CanExecute(null, page), "Scrollbar page command is available");
+            command.Execute(null, page);
+            window.UpdateLayout();
+            Require((isVertical ? viewer.VerticalOffset : viewer.HorizontalOffset) > 0, "Scrollbar page command scrolls content");
+        }
+        window.Close();
     }
 
     static void TestImagePreview(MainWindow window, string directory, Func<string, object[], Task> invoke)
