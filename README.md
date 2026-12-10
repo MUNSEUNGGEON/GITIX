@@ -1,10 +1,87 @@
-# GITIX
+<div align="center">
+  <img src="./GitWorkbench/Assets/Logo.png" alt="GITIX Logo" width="104" />
+  <h1>GITIX</h1>
+  <p><strong>Git Interface eXperience</strong></p>
+  <p>더 직관적인 Git 작업환경, GITIX</p>
+  <p>Windows 기반의 한국어 Git GUI Client</p>
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
+    <img src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 8" />
+    <img src="https://img.shields.io/badge/C%23-WPF-239120?style=flat-square" alt="C# WPF" />
+    <img src="https://img.shields.io/badge/Git-CLI-F05032?style=flat-square&logo=git&logoColor=white" alt="Git CLI" />
+    <img src="https://img.shields.io/badge/Status-In%20Development-F48042?style=flat-square" alt="In development" />
+  </p>
+  <p><a href="#주요-기능">주요 기능</a> · <a href="#시작하기">시작하기</a> · <a href="#사용-가이드">사용 가이드</a> · <a href="#프로젝트-구성">프로젝트 구성</a></p>
+</div>
 
-GITIX는 Windows에서 저장소 상태를 살펴보고, 파일 변경을 검토해 커밋하거나 원격 저장소와 동기화할 수 있는 한국어 Git 클라이언트입니다. C#과 WPF로 작성했으며 설치된 Git for Windows를 사용합니다.
+---
+
+## 프로젝트 소개
+
+**GITIX**는 Git 명령어 기반의 버전 관리 작업을 직관적인 그래픽 인터페이스에서 수행할 수 있도록 개발된 Windows 데스크톱 애플리케이션입니다.
+
+저장소 관리부터 변경사항 확인, 스테이징, 커밋, 브랜치 관리, 원격 저장소 동기화까지 하나의 작업환경에서 수행할 수 있습니다. C#과 WPF로 개발되었으며, 설치된 Git for Windows의 CLI를 활용합니다.
+
+- **직관적인 작업환경** — 한국어 UI와 시각적인 변경사항 확인
+- **명확한 작업 흐름** — 로컬 커밋과 원격 Push를 구분하고 주요 작업의 상태를 표시
+- **일관된 디자인** — 다크·라이트 테마, 전용 아이콘 및 내장 글꼴
+
+## 프로그램 미리보기
+
+| 다크 모드 | 라이트 모드 |
+| :---: | :---: |
+| ![GITIX 저장소 홈 다크 모드](./docs/images/gitix-dark.png) | ![GITIX 저장소 홈 라이트 모드](./docs/images/gitix-light.png) |
+
+### 브랜치 및 커밋 이력
+
+커밋을 선택하면 아래에서 작성자, 변경 파일, 추가·삭제된 줄을 확인할 수 있습니다.
+
+![GITIX 브랜치 및 커밋 이력](./docs/images/gitix-history.png)
+
+## 주요 기능
+
+| 기능 | 상세 설명 |
+| :--- | :--- |
+| **Repository** | 로컬 저장소 열기, 초기화, Clone 및 최근 저장소 관리 |
+| **Changes & Diff** | 변경 파일 확인, 작업 폴더 및 스테이징 비교 |
+| **Stage & Commit** | 파일별·전체 스테이징, 스테이징 해제, 로컬 커밋 |
+| **Branch** | 로컬 브랜치 생성 및 전환 |
+| **Commit History** | 최근 커밋 이력, 작성자, 변경 파일 및 추가·삭제 줄 확인 |
+| **Remote Sync** | Fetch, Pull (fast-forward only), Push |
+| **Stash** | 변경사항 임시 보관 및 다시 적용 |
+| **Undo & Discard** | 마지막 로컬 커밋 취소 및 추적 파일의 미스테이징 변경 폐기 |
+| **Git Environment** | Git 실행 경로, 저장소별 작성자 정보 및 원격 URL 설정 |
+| **Command Log** | 실행 명령 종류 및 종료 코드 확인, Git Bash 연동 |
+| **Personalization** | 다크·라이트 테마, 좌측 패널 접기·펼치기 및 설정 유지 |
+
+### Git 작업 흐름
+
+```mermaid
+flowchart LR
+    A[Repository] --> B[Changes / Diff]
+    B --> C[Stage]
+    C --> D[Commit]
+    D --> E[Push]
+    F[Remote] --> G[Fetch / Pull]
+    G --> A
+    E --> F
+```
+
+> [!TIP]
+> 로컬 커밋과 Push는 별도의 작업입니다. 변경 파일 목록이 비어 있어도 아직 원격 저장소에 전송하지 않은 커밋이 남아 있을 수 있습니다.
 
 ## 시작하기
 
-Windows 10 또는 11, Git for Windows, .NET 8 SDK가 필요합니다. 이 저장소를 받은 뒤 PowerShell에서 프로젝트를 실행하세요.
+### 실행 환경
+
+| 항목 | 요구 사항 |
+| :--- | :--- |
+| 운영체제 | Windows 10 / 11 |
+| Git | [Git for Windows](https://git-scm.com/download/win) |
+| 개발 및 소스 빌드 | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| 프레임워크 종속 빌드 실행 | .NET 8 Desktop Runtime |
+
+### 소스코드 다운로드 및 실행
 
 ```powershell
 git clone https://github.com/MUNSEUNGGEON/GITIX.git
@@ -12,34 +89,119 @@ Set-Location GITIX
 dotnet run --project .\GitWorkbench\GitWorkbench.csproj
 ```
 
-실행 파일을 만들려면 `dotnet build .\GitWorkbench\GitWorkbench.csproj -c Release`를 실행하세요. `GitWorkbench\bin\Release\net8.0-windows\GITIX.exe`가 생성됩니다. 이 빌드를 실행하려면 .NET 8 Desktop Runtime이 필요하며, 실행 파일은 같은 폴더의 DLL과 설정 파일을 함께 사용합니다.
+### Release 빌드
 
-앱에서 **저장소 홈 → 폴더 열기**를 선택하세요. 처음 시작하는 프로젝트는 **새 저장소 초기화**, 원격 프로젝트를 내려받으려면 **URL로 Clone**을 사용하세요. Git을 찾지 못하면 **원격 · 설정 → git.exe 선택**에서 경로를 지정할 수 있습니다.
+```powershell
+dotnet build .\GitWorkbench\GitWorkbench.csproj -c Release
+```
 
-## 주요 작업
+빌드 결과:
 
-| 작업 | 화면과 동작 |
-| --- | --- |
-| 변경 내용 확인 | **변경 사항**에서 파일을 선택하고, 작업 폴더 또는 스테이징 비교를 봅니다. |
-| 로컬 커밋 | 파일별 **포함** 또는 **모두 포함**을 누르고 메시지를 입력한 뒤 **로컬 커밋**을 누릅니다. 작성자 정보는 **원격 · 설정**에서 저장소 단위로 설정합니다. |
-| 브랜치와 커밋 이력 | **브랜치 · 이력**에서 로컬 브랜치를 생성·전환합니다. 커밋을 선택하면 하단에 작성자, 날짜, 변경 파일과 줄 수가 표시됩니다. 파일을 선택하면 추가·삭제된 줄을 확인할 수 있습니다. 병합 커밋은 첫 번째 부모를 기준으로 비교합니다. |
-| 원격 동기화 | 상단 **Fetch**로 원격 정보를 가져오고, **Pull**로 로컬 브랜치를 업데이트합니다. Pull은 fast-forward만 지원합니다. 이력이 갈라지면 이력 화면에서 확인한 뒤 Git Bash에서 병합 방식을 선택하세요. **Push**는 대상 브랜치를 확인한 뒤 실행합니다. |
-| Stash로 임시 보관 | **변경 사항 → 임시 보관**에서 파일 변경을 보관합니다. 새 파일도 포함할 수 있습니다. **Stash · 임시 보관**에서 다시 적용하면 보관 항목은 목록에 남습니다. |
-| 파일 변경 폐기 | **변경 사항**에서 추적 중인 파일을 선택하고 **선택 파일 변경 폐기**를 누릅니다. 스테이징되지 않은 수정만 되돌리며, 이미 스테이징한 내용은 유지합니다. |
-| 마지막 로컬 커밋 취소 | **브랜치 · 이력 → 마지막 로컬 커밋 취소**를 누릅니다. 취소 후 파일 변경은 스테이징에 남습니다. 마지막 Fetch에서 원격에 포함된 것으로 확인된 커밋과 첫 커밋·병합 커밋은 차단합니다. |
-| 로그와 외부 도구 | **명령 로그**에서 실행 명령과 종료 코드를 확인하고, **Git Bash 열기**로 현재 저장소에서 터미널을 엽니다. |
+```text
+GitWorkbench/bin/Release/net8.0-windows/GITIX.exe
+```
 
-**로컬 커밋과 Push는 별개입니다.** 로컬 커밋은 내 PC에 기록됩니다. 원격에 올리고 싶을 때만 Push하세요. 파일 변경 목록이 비어 있어도 아직 Push하지 않은 커밋이 남아 있을 수 있습니다.
+위 명령은 프레임워크 종속 빌드입니다. 실행 시 .NET 8 Desktop Runtime 및 출력 폴더에 함께 생성되는 DLL과 설정 파일이 필요합니다.
 
-상단 모드 버튼으로 다크·라이트 테마를 전환할 수 있습니다. 왼쪽 패널의 토글로 탐색 영역을 접거나 펼치며, 두 설정은 다시 실행해도 유지됩니다.
+## 사용 가이드
 
-## 글꼴
+### 처음 커밋하기
 
-제목 표시줄의 GITIX 로고 텍스트는 Inter Bold, 한글·영문 UI는 Pretendard, diff와 로그는 JetBrains Mono를 사용합니다. 글꼴은 앱에 포함됩니다. 원본 라이선스는 [Inter](GitWorkbench/Assets/Fonts/Inter-OFL.txt), [Pretendard](GitWorkbench/Assets/Fonts/Pretendard-OFL.txt), [JetBrains Mono](GitWorkbench/Assets/Fonts/JetBrainsMono-OFL.txt)를 참고하세요.
+1. **저장소 홈**에서 **폴더 열기**, **새 저장소 초기화**, **URL로 Clone** 중 하나를 선택합니다.
+2. **변경 사항**에서 파일을 선택하고 작업 폴더 또는 스테이징 비교를 확인합니다.
+3. 기록할 파일을 **포함**하고 메시지를 입력한 뒤 **로컬 커밋**을 누릅니다. 이름과 이메일을 등록해야 한다면 **원격 · 설정**에서 현재 저장소의 작성자 정보를 저장합니다.
+
+### 원격 저장소와 동기화하기
+
+1. 상단 **Fetch**로 원격 정보를 새로 가져옵니다.
+2. 원격 변경을 가져오려면 **Pull**을 누릅니다. 앱의 Pull은 fast-forward만 지원합니다. 이력이 갈라졌다면 **브랜치 · 이력**에서 확인한 후 **Git Bash 열기**로 병합 방식을 선택합니다.
+3. 로컬 커밋을 공유하려면 **Push**를 누르고 대상 원격과 브랜치를 확인합니다.
+
+### 작업을 잠시 보관하거나 되돌리기
+
+- 커밋 전 작업을 잠시 비워두려면 **변경 사항 → 임시 보관**을 선택합니다. 새 파일도 함께 보관할 수 있습니다. 다시 작업할 때는 **Stash · 임시 보관**에서 항목을 선택하고 **선택 항목 다시 적용**을 누릅니다.
+- 추적 파일의 미스테이징 수정만 지우려면 해당 파일을 선택하고 **선택 파일 변경 폐기**를 누릅니다.
+- 마지막 로컬 커밋 기록을 취소하려면 **브랜치 · 이력 → 마지막 로컬 커밋 취소**를 사용합니다. 파일 변경은 스테이징에 남습니다.
+
+### 작업 시 참고 사항
+
+- Stash 다시 적용은 보관 항목을 삭제하지 않습니다.
+- 파일 변경 폐기는 미스테이징 변경만 되돌리며 스테이징한 내용은 유지합니다.
+- 마지막 로컬 커밋 취소는 변경 내용을 스테이징 상태로 유지합니다. 첫 커밋, 병합 커밋 및 로컬 원격 추적 정보에서 원격에 포함된 것으로 확인된 커밋은 취소할 수 없습니다.
+- 병합 커밋의 Diff는 첫 번째 부모를 기준으로 표시합니다.
+- Git 실행 파일을 찾지 못하면 원격 · 설정에서 `git.exe` 경로를 지정하세요.
+
+## 기술 스택
+
+| 구분 | 기술 |
+| :--- | :--- |
+| Language | C# |
+| UI Framework | WPF / XAML |
+| Target Framework | .NET 8 (`net8.0-windows`) |
+| Git Integration | Git CLI / Git for Windows |
+| Configuration | JSON |
+| Design | GITIX Design System / Dark & Light Theme |
+
+## 디자인 시스템
+
+GITIX는 네이비와 오렌지 기반의 브랜드 색상, 전용 아이콘 및 한글·영문 혼합 UI에 적합한 글꼴을 사용합니다.
+
+| 구분 | 적용 규격 |
+| :--- | :--- |
+| Brand Navy | `#161D29` |
+| Brand Orange | `#F48042` |
+| 브랜드 타이틀 | Inter Bold |
+| 일반 UI | Pretendard |
+| Diff 및 명령 로그 | JetBrains Mono |
+| 테마 | Dark / Light |
 
 ## 프로젝트 구성
 
-- `GitWorkbench/MainWindow.xaml`은 WPF 화면을 정의합니다.
-- `GitWorkbench/GitClient.cs`는 Git CLI 실행과 저장소 상태 처리를 맡습니다.
-- `GitWorkbench/CommitHistory.cs`는 커밋 이력과 변경 파일 정보를 읽습니다.
-- `GitWorkbench/Assets`와 `GitWorkbench/Themes`는 GITIX 디자인 키트의 실행용 아이콘과 다크·라이트 리소스를 담고 있습니다.
+```text
+GITIX/
+├── GitWorkbench/
+│   ├── Assets/
+│   │   ├── Fonts/             # 내장 글꼴 및 라이선스
+│   │   ├── Icons/             # 다크·라이트 기능 아이콘
+│   │   ├── GITIX.ico         # 실행 파일 아이콘
+│   │   └── Logo.png          # 브랜드 로고
+│   ├── Themes/               # 다크·라이트 테마 리소스
+│   ├── App.xaml              # 애플리케이션 공통 리소스
+│   ├── Typography.xaml       # 글꼴 리소스
+│   ├── MainWindow.xaml       # 사용자 인터페이스
+│   ├── MainWindow.xaml.cs    # 화면 동작 및 작업 제어
+│   ├── GitClient.cs          # Git CLI 연동 및 상태 처리
+│   ├── CommitHistory.cs      # 커밋 이력 및 변경 파일 처리
+│   └── GitWorkbench.csproj   # 프로젝트 빌드 설정
+├── docs/images/              # 앱 실행 화면
+└── README.md
+```
+
+## 개발 방향
+
+다음은 현재 구현된 기능을 바탕으로 한 향후 개발 후보이며, 확정된 릴리스 일정은 아닙니다.
+
+- [ ] 브랜치 및 커밋 그래프 시각화
+- [ ] 다중 저장소 작업환경
+- [ ] Merge / Rebase 및 충돌 해결 UI
+- [ ] 커밋 검색 및 이력 필터링
+- [ ] Windows 설치 패키지 및 배포 환경 구성
+- [ ] 자동화 테스트 및 안정성 개선
+
+## 라이선스 및 글꼴
+
+프로젝트에 포함된 글꼴의 라이선스는 아래 원문을 참고하세요.
+
+- [Inter — SIL Open Font License](./GitWorkbench/Assets/Fonts/Inter-OFL.txt)
+- [Pretendard — SIL Open Font License](./GitWorkbench/Assets/Fonts/Pretendard-OFL.txt)
+- [JetBrains Mono — SIL Open Font License](./GitWorkbench/Assets/Fonts/JetBrainsMono-OFL.txt)
+
+현재 저장소에는 프로젝트 자체의 별도 `LICENSE` 파일이 포함되어 있지 않습니다. 글꼴 라이선스는 프로젝트 전체의 소스코드 라이선스를 의미하지 않습니다.
+
+---
+
+<div align="center">
+  <img src="./GitWorkbench/Assets/Logo.png" alt="GITIX" width="42" />
+  <p><strong>GITIX</strong><br />Git, Simplified.</p>
+  <p><a href="https://github.com/MUNSEUNGGEON/GITIX">GitHub Repository</a> · <a href="https://github.com/MUNSEUNGGEON/GITIX/issues">Issues</a></p>
+</div>
